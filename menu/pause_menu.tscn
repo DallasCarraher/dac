@@ -1,9 +1,7 @@
 [gd_scene format=3 uid="uid://baojym8023c6t"]
 
 [ext_resource type="Script" path="res://menu/pause_menu.gd" id="1_menu"]
-
-[sub_resource type="Theme" id="Theme_menu"]
-default_font_size = 32
+[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -26,7 +24,7 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_menu")
+theme = ExtResource("2_theme")
 theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Buttons"]
@@ -45,7 +43,7 @@ custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 text = "Restart level"
 
-[node name="Quit" type="Button" parent="Buttons"]
+[node name="TitleScreen" type="Button" parent="Buttons"]
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
-text = "Quit"
+text = "Title screen"

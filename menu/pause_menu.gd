@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Freezes the game and shows Resume, Restart and Quit. Its process mode is Always, so it keeps working while paused.
+## Freezes the game and shows Resume, Restart and Title screen. Its process mode is Always, so it keeps working while paused.
 
 @onready var resume_button: Button = $Buttons/Resume
 
@@ -8,7 +8,7 @@ func _ready() -> void:
 	hide()
 	resume_button.pressed.connect(set_paused.bind(false))
 	$Buttons/Restart.pressed.connect(_on_restart_pressed)
-	$Buttons/Quit.pressed.connect(get_tree().quit)
+	$Buttons/TitleScreen.pressed.connect(_on_title_screen_pressed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -30,3 +30,8 @@ func set_paused(paused: bool) -> void:
 func _on_restart_pressed() -> void:
 	set_paused(false)
 	get_tree().reload_current_scene()
+
+
+func _on_title_screen_pressed() -> void:
+	set_paused(false)
+	get_tree().change_scene_to_file("res://menu/title_screen.tscn")
