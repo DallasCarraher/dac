@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://player/character.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://player/hand.tscn" id="2_hand"]
 [ext_resource type="ArrayMesh" path="res://player/hair_tuft.obj" id="3_tuft"]
+[ext_resource type="Script" path="res://player/trailing_part.gd" id="4_trail"]
 
 [sub_resource type="StandardMaterial3D" id="Material_trousers"]
 albedo_color = Color(0.4314, 0.5451, 0.1804, 1)
@@ -118,9 +119,13 @@ roughness = 0.85
 
 [sub_resource type="BoxMesh" id="BoxMesh_12"]
 material = SubResource("Material_tunic_dark")
-size = Vector3(0.17, 0.2, 0.014)
+size = Vector3(0.17, 0.132, 0.014)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_13"]
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+material = SubResource("Material_tunic_dark")
+size = Vector3(0.17, 0.162, 0.014)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_14"]
 material = SubResource("Material_leather")
 top_radius = 0.133
 bottom_radius = 0.133
@@ -128,7 +133,7 @@ height = 0.085
 radial_segments = 20
 rings = 1
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_14"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_15"]
 material = SubResource("Material_tunic")
 top_radius = 0.178
 bottom_radius = 0.12
@@ -136,14 +141,14 @@ height = 0.28
 radial_segments = 20
 rings = 1
 
-[sub_resource type="SphereMesh" id="SphereMesh_15"]
+[sub_resource type="SphereMesh" id="SphereMesh_16"]
 material = SubResource("Material_tunic")
 radius = 1.0
 height = 2.0
 radial_segments = 20
 rings = 10
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_16"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_17"]
 material = SubResource("Material_skin")
 top_radius = 0.046
 bottom_radius = 0.055
@@ -151,54 +156,54 @@ height = 0.13
 radial_segments = 20
 rings = 1
 
-[sub_resource type="BoxMesh" id="BoxMesh_17"]
+[sub_resource type="BoxMesh" id="BoxMesh_18"]
 material = SubResource("Material_tunic_dark")
 size = Vector3(0.045, 0.081, 0.016)
 
-[sub_resource type="BoxMesh" id="BoxMesh_18"]
+[sub_resource type="BoxMesh" id="BoxMesh_19"]
 material = SubResource("Material_tunic_dark")
 size = Vector3(0.045, 0.079, 0.016)
 
-[sub_resource type="BoxMesh" id="BoxMesh_19"]
+[sub_resource type="BoxMesh" id="BoxMesh_20"]
 material = SubResource("Material_tunic_dark")
 size = Vector3(0.045, 0.08, 0.016)
 
-[sub_resource type="BoxMesh" id="BoxMesh_20"]
+[sub_resource type="BoxMesh" id="BoxMesh_21"]
 material = SubResource("Material_tunic_dark")
 size = Vector3(0.045, 0.086, 0.016)
 
-[sub_resource type="BoxMesh" id="BoxMesh_21"]
+[sub_resource type="BoxMesh" id="BoxMesh_22"]
 material = SubResource("Material_tunic_dark")
 size = Vector3(0.04, 0.061, 0.012)
 
-[sub_resource type="BoxMesh" id="BoxMesh_22"]
+[sub_resource type="BoxMesh" id="BoxMesh_23"]
 material = SubResource("Material_tunic_dark")
 size = Vector3(0.04, 0.058, 0.012)
 
-[sub_resource type="TorusMesh" id="TorusMesh_23"]
+[sub_resource type="TorusMesh" id="TorusMesh_24"]
 material = SubResource("Material_tunic_dark")
 inner_radius = 0.052
 outer_radius = 0.082
 rings = 20
 ring_segments = 8
 
-[sub_resource type="BoxMesh" id="BoxMesh_24"]
+[sub_resource type="BoxMesh" id="BoxMesh_25"]
 material = SubResource("Material_leather")
 size = Vector3(0.05, 0.096, 0.02)
 
-[sub_resource type="BoxMesh" id="BoxMesh_25"]
+[sub_resource type="BoxMesh" id="BoxMesh_26"]
 material = SubResource("Material_leather")
 size = Vector3(0.05, 0.088, 0.02)
 
-[sub_resource type="BoxMesh" id="BoxMesh_26"]
+[sub_resource type="BoxMesh" id="BoxMesh_27"]
 material = SubResource("Material_leather")
 size = Vector3(0.05, 0.09, 0.02)
 
-[sub_resource type="BoxMesh" id="BoxMesh_27"]
+[sub_resource type="BoxMesh" id="BoxMesh_28"]
 material = SubResource("Material_leather")
 size = Vector3(0.05, 0.1, 0.02)
 
-[sub_resource type="TorusMesh" id="TorusMesh_28"]
+[sub_resource type="TorusMesh" id="TorusMesh_29"]
 material = SubResource("Material_leather")
 inner_radius = 0.8
 outer_radius = 1.05
@@ -209,21 +214,21 @@ ring_segments = 8
 albedo_color = Color(0.7882, 0.7333, 0.6275, 1)
 roughness = 0.85
 
-[sub_resource type="SphereMesh" id="SphereMesh_29"]
+[sub_resource type="SphereMesh" id="SphereMesh_30"]
 material = SubResource("Material_stud")
 radius = 1.0
 height = 2.0
 radial_segments = 20
 rings = 10
 
-[sub_resource type="SphereMesh" id="SphereMesh_30"]
+[sub_resource type="SphereMesh" id="SphereMesh_31"]
 material = SubResource("Material_skin")
 radius = 1.0
 height = 2.0
 radial_segments = 20
 rings = 10
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_31"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_32"]
 material = SubResource("Material_skin")
 top_radius = 0.052
 bottom_radius = 0.04
@@ -231,7 +236,7 @@ height = 0.25
 radial_segments = 20
 rings = 1
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_32"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_33"]
 material = SubResource("Material_skin")
 top_radius = 0.041
 bottom_radius = 0.046
@@ -243,7 +248,7 @@ rings = 1
 albedo_color = Color(0.851, 0.4549, 0.1686, 1)
 roughness = 0.85
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_33"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_34"]
 material = SubResource("Material_wrap")
 top_radius = 0.052
 bottom_radius = 0.056
@@ -251,7 +256,7 @@ height = 0.15
 radial_segments = 20
 rings = 1
 
-[sub_resource type="TorusMesh" id="TorusMesh_34"]
+[sub_resource type="TorusMesh" id="TorusMesh_35"]
 material = SubResource("Material_wrap")
 inner_radius = 0.036
 outer_radius = 0.062
@@ -262,22 +267,22 @@ ring_segments = 8
 albedo_color = Color(0.7216, 0.3529, 0.1098, 1)
 roughness = 0.85
 
-[sub_resource type="TorusMesh" id="TorusMesh_35"]
+[sub_resource type="TorusMesh" id="TorusMesh_36"]
 material = SubResource("Material_wrap_dark")
 inner_radius = 0.036
 outer_radius = 0.062
 rings = 20
 ring_segments = 8
 
-[sub_resource type="BoxMesh" id="BoxMesh_36"]
+[sub_resource type="BoxMesh" id="BoxMesh_37"]
 material = SubResource("Material_wrap")
-size = Vector3(0.012, 0.045, 0.11)
+size = Vector3(0.045, 0.112, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="Material_tattoo"]
 albedo_color = Color(0.4863, 0.7686, 0.9098, 1)
 roughness = 0.85
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_37"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_38"]
 material = SubResource("Material_tattoo")
 top_radius = 0.0505
 bottom_radius = 0.05
@@ -285,7 +290,7 @@ height = 0.014
 radial_segments = 20
 rings = 1
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_38"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_39"]
 material = SubResource("Material_tattoo")
 top_radius = 0.0485
 bottom_radius = 0.048
@@ -297,11 +302,11 @@ rings = 1
 albedo_color = Color(0.6039, 0.3333, 0.251, 1)
 roughness = 0.85
 
-[sub_resource type="BoxMesh" id="BoxMesh_39"]
+[sub_resource type="BoxMesh" id="BoxMesh_40"]
 material = SubResource("Material_mouth")
 size = Vector3(0.04, 0.006, 0.008)
 
-[sub_resource type="BoxMesh" id="BoxMesh_40"]
+[sub_resource type="BoxMesh" id="BoxMesh_41"]
 material = SubResource("Material_mouth")
 size = Vector3(0.02, 0.006, 0.008)
 
@@ -309,7 +314,7 @@ size = Vector3(0.02, 0.006, 0.008)
 albedo_color = Color(0.9686, 0.9569, 0.9333, 1)
 roughness = 0.85
 
-[sub_resource type="SphereMesh" id="SphereMesh_41"]
+[sub_resource type="SphereMesh" id="SphereMesh_42"]
 material = SubResource("Material_white")
 radius = 1.0
 height = 2.0
@@ -320,7 +325,7 @@ rings = 10
 albedo_color = Color(0.298, 0.6039, 0.2902, 1)
 roughness = 0.85
 
-[sub_resource type="SphereMesh" id="SphereMesh_42"]
+[sub_resource type="SphereMesh" id="SphereMesh_43"]
 material = SubResource("Material_iris")
 radius = 1.0
 height = 2.0
@@ -331,7 +336,7 @@ rings = 10
 albedo_color = Color(0.1098, 0.102, 0.09412, 1)
 roughness = 0.85
 
-[sub_resource type="SphereMesh" id="SphereMesh_43"]
+[sub_resource type="SphereMesh" id="SphereMesh_44"]
 material = SubResource("Material_pupil")
 radius = 1.0
 height = 2.0
@@ -342,7 +347,7 @@ rings = 10
 albedo_color = Color(0.4314, 0.1843, 0.08627, 1)
 roughness = 0.85
 
-[sub_resource type="BoxMesh" id="BoxMesh_44"]
+[sub_resource type="BoxMesh" id="BoxMesh_45"]
 material = SubResource("Material_brow")
 size = Vector3(0.066, 0.015, 0.018)
 
@@ -350,7 +355,7 @@ size = Vector3(0.066, 0.015, 0.018)
 albedo_color = Color(0.5608, 0.2471, 0.1098, 1)
 roughness = 0.85
 
-[sub_resource type="SphereMesh" id="SphereMesh_45"]
+[sub_resource type="SphereMesh" id="SphereMesh_46"]
 material = SubResource("Material_roots")
 radius = 1.0
 height = 2.0
@@ -517,85 +522,121 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, 0, -0.11, 0)
 mesh = SubResource("CylinderMesh_11")
 
-[node name="TailFront" type="MeshInstance3D" parent="Hips/Torso"]
-transform = Transform3D(0.97815, -0.20791, 0, 0.19883, 0.93541, -0.29237, 0.06079, 0.28598, 0.9563, 0.03, -0.2, -0.15)
+[node name="TailFront1" type="Node3D" parent="Hips/Torso"]
+transform = Transform3D(0.97815, -0.20791, 0, 0.19883, 0.93541, -0.29237, 0.06079, 0.28598, 0.9563, 0.05, -0.1, -0.125)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.12, 0)
+outward = Vector3(0, 0, -1)
+looseness = 0.8
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/TailFront1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
 mesh = SubResource("BoxMesh_12")
 
-[node name="TailBack" type="MeshInstance3D" parent="Hips/Torso"]
-transform = Transform3D(0.97815, 0.20791, 0, -0.19883, 0.93541, 0.29237, 0.06079, -0.28598, 0.9563, -0.03, -0.2, 0.15)
+[node name="TailFront2" type="Node3D" parent="Hips/Torso/TailFront1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.12, 0)
+outward = Vector3(0, 0, -1)
+looseness = 0.8
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/TailFront1/TailFront2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
 mesh = SubResource("BoxMesh_12")
+
+[node name="TailBack1" type="Node3D" parent="Hips/Torso"]
+transform = Transform3D(0.97815, 0.20791, 0, -0.19883, 0.93541, 0.29237, 0.06079, -0.28598, 0.9563, -0.05, -0.1, 0.125)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.15, 0)
+outward = Vector3(0, 0, 1)
+looseness = 1.0
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/TailBack1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.075, 0)
+mesh = SubResource("BoxMesh_13")
+
+[node name="TailBack2" type="Node3D" parent="Hips/Torso/TailBack1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.15, 0)
+outward = Vector3(0, 0, 1)
+looseness = 1.0
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/TailBack1/TailBack2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.075, 0)
+mesh = SubResource("BoxMesh_13")
 
 [node name="Belt" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.78, 0, 0.005, 0)
-mesh = SubResource("CylinderMesh_13")
+mesh = SubResource("CylinderMesh_14")
 
 [node name="Chest" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.72, 0, 0.17, 0)
-mesh = SubResource("CylinderMesh_14")
+mesh = SubResource("CylinderMesh_15")
 
 [node name="Shoulders" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.18, 0, 0, 0, 0.055, 0, 0, 0, 0.128, 0, 0.3, 0)
-mesh = SubResource("SphereMesh_15")
+mesh = SubResource("SphereMesh_16")
 
 [node name="Neck" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
-mesh = SubResource("CylinderMesh_16")
+mesh = SubResource("CylinderMesh_17")
 
 [node name="WrapOver1" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.80644, -0.50894, 0.30107, -0.55814, -0.82329, 0.10331, 0.19529, -0.25135, -0.94799, 0.053, 0.3075, -0.11381)
-mesh = SubResource("BoxMesh_17")
+mesh = SubResource("BoxMesh_18")
 
 [node name="WrapOver2" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.85166, -0.52388, 0.0151, -0.51934, -0.84745, -0.11007, 0.07046, 0.0859, -0.99381, 0.019, 0.2525, -0.11942)
-mesh = SubResource("BoxMesh_18")
+mesh = SubResource("BoxMesh_19")
 
 [node name="WrapOver3" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.84389, -0.5187, -0.13713, -0.53325, -0.83907, -0.10776, -0.05917, 0.16406, -0.98467, -0.015, 0.1975, -0.11125)
-mesh = SubResource("BoxMesh_19")
+mesh = SubResource("BoxMesh_20")
 
 [node name="WrapOver4" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.79971, -0.50694, -0.32167, -0.56241, -0.82006, -0.10584, -0.21013, 0.26555, -0.94092, -0.049, 0.1425, -0.09697)
-mesh = SubResource("BoxMesh_17")
+mesh = SubResource("BoxMesh_18")
 
 [node name="WrapOver5" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.66416, -0.47374, -0.57833, -0.63447, -0.76634, -0.10087, -0.39541, 0.43393, -0.80954, -0.083, 0.0875, -0.07249)
-mesh = SubResource("BoxMesh_20")
+mesh = SubResource("BoxMesh_21")
 
 [node name="WrapUnder1" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.77717, 0.49694, -0.38608, 0.59453, -0.7809, 0.19165, -0.20625, -0.37848, -0.90234, -0.05833, 0.31667, -0.1143)
-mesh = SubResource("BoxMesh_21")
+mesh = SubResource("BoxMesh_22")
 
 [node name="WrapUnder2" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.84038, 0.5362, -0.07909, 0.52733, -0.8426, -0.10934, -0.12527, 0.05018, -0.99085, -0.035, 0.28, -0.12209)
-mesh = SubResource("BoxMesh_22")
+mesh = SubResource("BoxMesh_23")
 
 [node name="WrapUnder3" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.84519, 0.53419, 0.01698, 0.53272, -0.83944, -0.10747, -0.04315, 0.09988, -0.99406, -0.01167, 0.24333, -0.11882)
-mesh = SubResource("BoxMesh_22")
+mesh = SubResource("BoxMesh_23")
 
 [node name="CollarBack" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(1, 0, 0, 0, 0.9703, -0.24192, 0, 0.24192, 0.9703, 0, 0.335, 0.012)
-mesh = SubResource("TorusMesh_23")
+mesh = SubResource("TorusMesh_24")
 
 [node name="Strap1" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(-0.58467, 0.58434, -0.56277, -0.72986, -0.68173, 0.0504, -0.35421, 0.44021, 0.82508, -0.106, 0.302, 0.09098)
-mesh = SubResource("BoxMesh_24")
+mesh = SubResource("BoxMesh_25")
 
 [node name="Strap2" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(-0.73695, 0.64988, -0.18587, -0.64561, -0.7582, -0.09123, -0.20022, 0.05277, 0.97833, -0.058, 0.246, 0.11101)
-mesh = SubResource("BoxMesh_25")
+mesh = SubResource("BoxMesh_26")
 
 [node name="Strap3" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(-0.76076, 0.64844, 0.0278, -0.64803, -0.75651, -0.08799, -0.03602, -0.08495, 0.99573, -0.01, 0.19, 0.10982)
-mesh = SubResource("BoxMesh_25")
+mesh = SubResource("BoxMesh_26")
 
 [node name="Strap4" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(-0.7262, 0.63097, 0.27295, -0.6715, -0.73614, -0.08485, 0.14739, -0.24491, 0.95828, 0.038, 0.134, 0.09736)
-mesh = SubResource("BoxMesh_26")
+mesh = SubResource("BoxMesh_27")
 
 [node name="Strap5" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(-0.54029, 0.55651, 0.63118, -0.75682, -0.64926, -0.07539, 0.36785, -0.51842, 0.77197, 0.086, 0.078, 0.06568)
-mesh = SubResource("BoxMesh_27")
+mesh = SubResource("BoxMesh_28")
 
 [node name="Guard" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.09735, -0.0281, 0, 0.03933, 0.06954, 0, 0, 0, 0.115, -0.205, 0.3, 0)
@@ -603,57 +644,75 @@ mesh = SubResource("SphereMesh_6")
 
 [node name="GuardRim" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.09828, -0.03746, 0, 0.03971, 0.09272, 0, 0, 0, 0.116, -0.212, 0.285, 0)
-mesh = SubResource("TorusMesh_28")
+mesh = SubResource("TorusMesh_29")
 
 [node name="StudFront" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.016, 0, 0, 0, 0.016, 0, 0, 0, 0.012, -0.165, 0.325, -0.094)
-mesh = SubResource("SphereMesh_29")
+mesh = SubResource("SphereMesh_30")
 
 [node name="StudBack" type="MeshInstance3D" parent="Hips/Torso"]
 transform = Transform3D(0.016, 0, 0, 0, 0.016, 0, 0, 0, 0.012, -0.165, 0.325, 0.094)
-mesh = SubResource("SphereMesh_29")
+mesh = SubResource("SphereMesh_30")
 
 [node name="LeftArm" type="Node3D" parent="Hips/Torso"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.285, 0)
 
 [node name="Shoulder" type="MeshInstance3D" parent="Hips/Torso/LeftArm"]
 transform = Transform3D(0.056, 0, 0, 0, 0.06, 0, 0, 0, 0.056, 0, -0.005, 0)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Upper" type="MeshInstance3D" parent="Hips/Torso/LeftArm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.125, 0)
-mesh = SubResource("CylinderMesh_31")
+mesh = SubResource("CylinderMesh_32")
 
 [node name="Elbow" type="Node3D" parent="Hips/Torso/LeftArm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 
 [node name="Joint" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
 transform = Transform3D(0.042, 0, 0, 0, 0.042, 0, 0, 0, 0.042, 0, 0, 0)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Forearm" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
-mesh = SubResource("CylinderMesh_32")
+mesh = SubResource("CylinderMesh_33")
 
 [node name="Wraps" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.155, 0)
-mesh = SubResource("CylinderMesh_33")
+mesh = SubResource("CylinderMesh_34")
 
 [node name="Band1" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
 transform = Transform3D(0.98481, 0.17365, 0, -0.17365, 0.98481, 0, 0, 0, 1, 0, -0.1, 0)
-mesh = SubResource("TorusMesh_34")
+mesh = SubResource("TorusMesh_35")
 
 [node name="Band2" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
 transform = Transform3D(0.98481, -0.17365, 0, 0.17365, 0.98481, 0, 0, 0, 1, 0, -0.15, 0)
-mesh = SubResource("TorusMesh_35")
+mesh = SubResource("TorusMesh_36")
 
 [node name="Band3" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
 transform = Transform3D(0.98481, 0.17365, 0, -0.17365, 0.98481, 0, 0, 0, 1, 0, -0.2, 0)
-mesh = SubResource("TorusMesh_34")
+mesh = SubResource("TorusMesh_35")
 
-[node name="LooseEnd" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow"]
-transform = Transform3D(1, 0, 0, 0, 0.90631, 0.42262, 0, -0.42262, 0.90631, -0.03, -0.17, 0.095)
-mesh = SubResource("BoxMesh_36")
+[node name="LooseEnd1" type="Node3D" parent="Hips/Torso/LeftArm/Elbow"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.86603, 0, -0.86603, 0.5, -0.02, -0.15, 0.045)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 1.0
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow/LooseEnd1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("BoxMesh_37")
+
+[node name="LooseEnd2" type="Node3D" parent="Hips/Torso/LeftArm/Elbow/LooseEnd1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 1.0
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/LeftArm/Elbow/LooseEnd1/LooseEnd2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("BoxMesh_37")
 
 [node name="Hand" parent="Hips/Torso/LeftArm/Elbow" instance=ExtResource("2_hand")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.225, 0)
@@ -663,50 +722,68 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19, 0.285, 0)
 
 [node name="Shoulder" type="MeshInstance3D" parent="Hips/Torso/RightArm"]
 transform = Transform3D(0.056, 0, 0, 0, 0.06, 0, 0, 0, 0.056, 0, -0.005, 0)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Upper" type="MeshInstance3D" parent="Hips/Torso/RightArm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.125, 0)
-mesh = SubResource("CylinderMesh_31")
+mesh = SubResource("CylinderMesh_32")
 
 [node name="Tattoo1" type="MeshInstance3D" parent="Hips/Torso/RightArm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-mesh = SubResource("CylinderMesh_37")
+mesh = SubResource("CylinderMesh_38")
 
 [node name="Tattoo2" type="MeshInstance3D" parent="Hips/Torso/RightArm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13, 0)
-mesh = SubResource("CylinderMesh_38")
+mesh = SubResource("CylinderMesh_39")
 
 [node name="Elbow" type="Node3D" parent="Hips/Torso/RightArm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 
 [node name="Joint" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
 transform = Transform3D(0.042, 0, 0, 0, 0.042, 0, 0, 0, 0.042, 0, 0, 0)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Forearm" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
-mesh = SubResource("CylinderMesh_32")
+mesh = SubResource("CylinderMesh_33")
 
 [node name="Wraps" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.155, 0)
-mesh = SubResource("CylinderMesh_33")
+mesh = SubResource("CylinderMesh_34")
 
 [node name="Band1" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
 transform = Transform3D(0.98481, 0.17365, 0, -0.17365, 0.98481, 0, 0, 0, 1, 0, -0.1, 0)
-mesh = SubResource("TorusMesh_34")
+mesh = SubResource("TorusMesh_35")
 
 [node name="Band2" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
 transform = Transform3D(0.98481, -0.17365, 0, 0.17365, 0.98481, 0, 0, 0, 1, 0, -0.15, 0)
-mesh = SubResource("TorusMesh_35")
+mesh = SubResource("TorusMesh_36")
 
 [node name="Band3" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
 transform = Transform3D(0.98481, 0.17365, 0, -0.17365, 0.98481, 0, 0, 0, 1, 0, -0.2, 0)
-mesh = SubResource("TorusMesh_34")
+mesh = SubResource("TorusMesh_35")
 
-[node name="LooseEnd" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow"]
-transform = Transform3D(1, 0, 0, 0, 0.90631, 0.42262, 0, -0.42262, 0.90631, 0.03, -0.17, 0.095)
-mesh = SubResource("BoxMesh_36")
+[node name="LooseEnd1" type="Node3D" parent="Hips/Torso/RightArm/Elbow"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.86603, 0, -0.86603, 0.5, 0.02, -0.15, 0.045)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 1.0
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow/LooseEnd1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("BoxMesh_37")
+
+[node name="LooseEnd2" type="Node3D" parent="Hips/Torso/RightArm/Elbow/LooseEnd1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+script = ExtResource("4_trail")
+tip = Vector3(0, -0.1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 1.0
+
+[node name="Cloth" type="MeshInstance3D" parent="Hips/Torso/RightArm/Elbow/LooseEnd1/LooseEnd2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("BoxMesh_37")
 
 [node name="Hand" parent="Hips/Torso/RightArm/Elbow" instance=ExtResource("2_hand")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.225, 0)
@@ -716,133 +793,185 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39, 0)
 
 [node name="Skull" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.128, 0, 0, 0, 0.14, 0, 0, 0, 0.14, 0, 0.165, 0)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Jaw" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.088, 0, 0, 0, 0.098, 0, 0, 0, 0.1, 0, 0.08, -0.035)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Nose" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.017, 0, 0, 0, 0.02705, 0.00725, 0, -0.00725, 0.02705, 0, 0.115, -0.15)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="Mouth" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.99863, -0.05234, 0, 0.05119, 0.97681, 0.20791, -0.01088, -0.20763, 0.97815, 0, 0.05, -0.131)
-mesh = SubResource("BoxMesh_39")
+mesh = SubResource("BoxMesh_40")
 
 [node name="MouthCorner" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.87565, -0.40068, -0.26961, 0.45921, 0.86365, 0.20791, 0.14955, -0.30587, 0.94026, 0.027, 0.0545, -0.126)
-mesh = SubResource("BoxMesh_40")
+mesh = SubResource("BoxMesh_41")
 
 [node name="LeftEye" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.03164, 0.00301, 0.00547, -0.00473, 0.02278, 0, -0.01152, -0.00109, 0.01504, -0.05, 0.148, -0.122)
-mesh = SubResource("SphereMesh_41")
+mesh = SubResource("SphereMesh_42")
 
 [node name="LeftIris" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.01597, 0, 0.00274, 0, 0.02, 0, -0.00581, 0, 0.00752, -0.047, 0.148, -0.134)
-mesh = SubResource("SphereMesh_42")
+mesh = SubResource("SphereMesh_43")
 
 [node name="LeftPupil" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.00846, 0, 0.00171, 0, 0.012, 0, -0.00308, 0, 0.0047, -0.0465, 0.148, -0.1395)
-mesh = SubResource("SphereMesh_43")
+mesh = SubResource("SphereMesh_44")
 
 [node name="LeftBrow" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.91178, 0.22733, 0.34202, -0.24192, 0.9703, 0, -0.33186, -0.08274, 0.93969, -0.053, 0.187, -0.128)
-mesh = SubResource("BoxMesh_44")
+mesh = SubResource("BoxMesh_45")
 
 [node name="LeftEar" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.018, 0, 0, 0, 0.03742, 0.00451, 0, -0.0066, 0.02561, -0.13, 0.13, 0.015)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="RightEye" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.03164, -0.00301, -0.00547, 0.00473, 0.02278, 0, 0.01152, -0.00109, 0.01504, 0.05, 0.148, -0.122)
-mesh = SubResource("SphereMesh_41")
+mesh = SubResource("SphereMesh_42")
 
 [node name="RightIris" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.01597, 0, -0.00274, 0, 0.02, 0, 0.00581, 0, 0.00752, 0.047, 0.148, -0.134)
-mesh = SubResource("SphereMesh_42")
+mesh = SubResource("SphereMesh_43")
 
 [node name="RightPupil" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.00846, 0, -0.00171, 0, 0.012, 0, 0.00308, 0, 0.0047, 0.0465, 0.148, -0.1395)
-mesh = SubResource("SphereMesh_43")
+mesh = SubResource("SphereMesh_44")
 
 [node name="RightBrow" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.91178, -0.22733, -0.34202, 0.24192, 0.9703, 0, 0.33186, -0.08274, 0.93969, 0.053, 0.187, -0.128)
-mesh = SubResource("BoxMesh_44")
+mesh = SubResource("BoxMesh_45")
 
 [node name="RightEar" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.018, 0, 0, 0, 0.03742, 0.00451, 0, -0.0066, 0.02561, 0.13, 0.13, 0.015)
-mesh = SubResource("SphereMesh_30")
+mesh = SubResource("SphereMesh_31")
 
 [node name="HairCap" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.138, 0, 0, 0, 0.13, 0, 0, 0, 0.142, 0, 0.198, 0.012)
-mesh = SubResource("SphereMesh_45")
+mesh = SubResource("SphereMesh_46")
 
 [node name="HairNape" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.095, 0, 0, 0, 0.1, 0, 0, 0, 0.075, 0, 0.1, 0.075)
-mesh = SubResource("SphereMesh_45")
+mesh = SubResource("SphereMesh_46")
 
 [node name="Tuft1" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.08489, 0.01825, -0.00087, 0, 0.05839, 0.10961, 0.00424, 0.36491, -0.01749, 0, 0.25, -0.1)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft2" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.07923, -0.05304, 0.00315, 0, 0.07577, 0.11477, -0.01109, 0.37887, -0.02251, -0.06, 0.235, -0.1)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft3" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.07873, 0.05994, -0.00177, 0, 0.0333, 0.10151, 0.01417, 0.33301, -0.00983, 0.065, 0.235, -0.1)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft4" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.07354, -0.07026, 0.00207, 0, 0.03513, 0.10748, -0.01471, 0.35132, -0.01034, -0.1, 0.18, -0.07)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft5" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.07354, 0.06276, 0, 0, 0, 0.096, 0.01471, 0.31379, 0, 0.1, 0.18, -0.07)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft6" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.08936, -0.03813, 0, 0, 0, 0.096, -0.01072, 0.31772, 0, -0.035, 0.19, 0)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft7" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.08913, 0.04008, 0.00095, 0, -0.0229, 0.08673, 0.01248, 0.2863, 0.0068, 0.045, 0.18, 0)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft8" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.07406, -0.04044, -0.00216, 0, -0.0455, 0.0768, -0.01185, 0.25277, 0.01348, -0.08, 0.12, 0)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft9" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.07428, 0.0323, 0.0024, 0, -0.05768, 0.06989, 0.0104, 0.23072, 0.01714, 0.085, 0.11, 0)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Tuft10" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(-0.08498, 0.0049, 0.00029, 0, -0.04902, 0.07354, 0.0017, 0.2451, 0.0147, 0, 0.12, 0.03)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Fringe1" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.03345, 0.07725, 0.02412, 0, -0.10816, 0.03118, 0.03716, -0.06953, -0.02171, -0.02, 0.275, -0.085)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Fringe2" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.01904, -0.12896, -0.03157, 0, -0.11379, 0.04184, -0.04623, -0.0531, -0.013, 0, 0.285, -0.07)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3
 
 [node name="Fringe3" type="MeshInstance3D" parent="Hips/Torso/Head"]
 transform = Transform3D(0.0158, 0.15449, 0.02886, 0, -0.10042, 0.04839, 0.05268, -0.04635, -0.00866, 0.02, 0.29, -0.05)
 mesh = ExtResource("3_tuft")
 surface_material_override/0 = SubResource("Material_hair")
+script = ExtResource("4_trail")
+tip = Vector3(0, 1, 0)
+outward = Vector3(0, 0, 1)
+looseness = 0.3

@@ -22,6 +22,14 @@ extends Node3D
 @export var land_bend: float = 45.0
 ## How long the knees take to straighten after landing, in seconds.
 @export var land_time: float = 0.18
+## How hard hair and cloth spring back into place. Higher makes them stiffer.
+@export var trail_stiffness: float = 220.0
+## How much the air holds hair and cloth back as he moves. Higher makes them trail further.
+@export var trail_drag: float = 9.0
+## The furthest the loosest part can swing, in degrees. 0 keeps everything rigid.
+@export var trail_angle: float = 80.0
+## Wind blowing through his hair and clothes, in meters per second.
+@export var wind: Vector3 = Vector3.ZERO
 
 const HIP_HEIGHT: float = 0.86
 const THIGH_LENGTH: float = 0.38
