@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://de4odiflcq3mn"]
 
 [ext_resource type="Script" path="res://player/fist.gd" id="1_fist"]
+[ext_resource type="AudioStream" path="res://player/fist_throw.ogg" id="2_f3dc3"]
 
 [sub_resource type="StandardMaterial3D" id="Material_fist"]
 
@@ -12,6 +13,11 @@ height = 0.4
 [sub_resource type="SphereShape3D" id="Shape_fist"]
 radius = 0.25
 
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_nsiy3"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("2_f3dc3")
+
 [node name="Fist" type="Area3D" unique_id=759059798]
 script = ExtResource("1_fist")
 
@@ -20,3 +26,7 @@ mesh = SubResource("Mesh_fist")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=900398261]
 shape = SubResource("Shape_fist")
+
+[node name="ThrowSound" type="AudioStreamPlayer" parent="." unique_id=1519096959]
+stream = SubResource("AudioStreamRandomizer_nsiy3")
+volume_db = 4.0

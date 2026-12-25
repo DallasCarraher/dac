@@ -48,6 +48,7 @@ func throw() -> void:
 	state = State.OUT
 	traveled = 0.0
 	target = find_target()
+	$ThrowSound.play()
 	# Aim from the player's center, because the fist itself starts off to one side.
 	var aim_point: Vector3 = player.global_position + Vector3.UP * hold_offset.y + player.facing * throw_range
 	direction = global_position.direction_to(aim_point)

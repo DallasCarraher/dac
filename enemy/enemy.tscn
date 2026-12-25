@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://d315we37wl4xn"]
 
 [ext_resource type="Script" path="res://enemy/enemy.gd" id="1_enemy"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_hit.ogg" id="2_ppra6"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_burst.ogg" id="3_p200p"]
 
 [sub_resource type="SphereShape3D" id="Shape_body"]
 
@@ -30,6 +32,16 @@ rings = 4
 [sub_resource type="Curve" id="Curve_shrink"]
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 2
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_pmsee"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("2_ppra6")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_1wwld"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("3_p200p")
 
 [node name="Enemy" type="Area3D" unique_id=893957317 groups=["enemies"]]
 script = ExtResource("1_enemy")
@@ -65,3 +77,14 @@ gravity = Vector3(0, -6, 0)
 initial_velocity_min = 3.0
 initial_velocity_max = 5.0
 scale_amount_curve = SubResource("Curve_shrink")
+
+[node name="HitSound" type="AudioStreamPlayer3D" parent="." unique_id=1344168414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+stream = SubResource("AudioStreamRandomizer_pmsee")
+volume_db = 4.0
+max_db = 6.0
+
+[node name="BurstSound" type="AudioStreamPlayer3D" parent="." unique_id=753784276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+stream = SubResource("AudioStreamRandomizer_1wwld")
+volume_db = -7.0

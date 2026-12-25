@@ -47,6 +47,7 @@ func hit(direction: Vector3) -> void:
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 
+	$HitSound.play()
 	var flash: StandardMaterial3D = StandardMaterial3D.new()
 	flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	body.material_override = flash
@@ -60,6 +61,7 @@ func hit(direction: Vector3) -> void:
 	tween.parallel().tween_callback(body.set.bind("material_override", null)).set_delay(0.1)
 	tween.tween_property(visual, "scale", Vector3.ONE * 1.4, 0.08)
 	tween.tween_callback(burst.restart)
+	tween.parallel().tween_callback($BurstSound.play)
 	for part: Node3D in [body, $Visual/LeftEye, $Visual/RightEye]:
 		tween.parallel().tween_property(part, "scale", Vector3.ONE * 0.01, 0.1)
 	tween.tween_callback(body.hide)

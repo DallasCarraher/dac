@@ -18,3 +18,8 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 5. One enemy and one way to deal with it.
 6. Art, starting with free placeholders.
 7. Menu, sound, an ending, and a release on itch.io.
+
+## Credits
+
+Sound effects by [Kenney](https://kenney.nl), CC0, from his
+[Godot starter kits](https://github.com/KenneyNL).

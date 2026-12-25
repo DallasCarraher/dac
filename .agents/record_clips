@@ -25,7 +25,7 @@ record() { # <project dir> <before|after>
     cat "$log" >&2
     return 1
   fi
-  ffmpeg -loglevel error -y -i "$tmp/$2.avi" -an -c:v libx264 -crf 20 -pix_fmt yuv420p \
+  ffmpeg -loglevel error -y -i "$tmp/$2.avi" -c:a aac -c:v libx264 -crf 20 -pix_fmt yuv420p \
     -movflags +faststart "$out/${name}_$2.mp4"
   echo "$out/${name}_$2.mp4"
 }
