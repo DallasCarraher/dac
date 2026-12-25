@@ -17,13 +17,23 @@ extends CharacterBody3D
 @export var gravity: float = 25.0
 ## Gravity while still rising after the jump button is released. Higher makes a tap jump lower.
 @export var jump_release_gravity: float = 80.0
+## How long after running off a ledge the player can still jump, in seconds. 0 turns it off.
+@export var coyote_time: float = 0.1
+
+var coyote_left: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	if is_on_floor():
+		coyote_left = coyote_time
+	else:
+		coyote_left -= delta
 		var cut_jump: bool = velocity.y > 0.0 and not Input.is_action_pressed("jump")
 		velocity.y -= (jump_release_gravity if cut_jump else gravity) * delta
-	elif Input.is_action_just_pressed("jump"):
+
+	if Input.is_action_just_pressed("jump") and (is_on_floor() or coyote_left > 0.0):
+		# Use up the grace period, so a second press can't jump again in mid-air.
+		coyote_left = 0.0
 		# The launch speed that gravity cancels out exactly at jump_height.
 		velocity.y = sqrt(2.0 * gravity * jump_height)
 
