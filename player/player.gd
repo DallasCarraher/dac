@@ -35,6 +35,8 @@ var jump_buffer_left: float = 0.0
 var jump_chain_left: float = 0.0
 var jumps_chained: int = 0
 
+@onready var camera_arm: Node3D = $CameraArm
+
 
 func _physics_process(delta: float) -> void:
 	if is_on_floor():
@@ -66,8 +68,10 @@ func _physics_process(delta: float) -> void:
 		# Only drains on the ground, so it measures the time since landing.
 		jump_chain_left = jump_chain_time
 
-	# The camera always looks along -Z, so stick up (negative y) is away from the camera.
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	# Turn the input by the camera's heading, so forward always runs away from the camera.
+	# Angles are negated because Vector2 turns the opposite way from a rotation around Y.
+	input = input.rotated(-camera_arm.rotation.y)
 	var rate: float
 	if is_on_floor():
 		rate = ground_deceleration if input.is_zero_approx() else ground_acceleration

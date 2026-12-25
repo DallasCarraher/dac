@@ -1,21 +1,46 @@
-extends Camera3D
+extends SpringArm3D
 
 ## How far the camera trails sideways and forward movement, in seconds. 0 follows rigidly.
 @export var horizontal_lag: float = 0.1
 ## How far the camera trails jumps and falls, in seconds. Higher keeps the view steadier.
 @export var vertical_lag: float = 0.1
+## Degrees the camera turns per pixel of mouse movement.
+@export var mouse_sensitivity: float = 0.15
+## Degrees the camera turns per second with the right stick pushed all the way.
+@export var stick_speed: float = 180.0
+## How far down the camera can look, in degrees.
+@export var min_pitch: float = -70.0
+## How far up the camera can look, in degrees.
+@export var max_pitch: float = 20.0
+## The player's body is hidden when the camera is closer than this, in meters.
+@export var hide_body_distance: float = 1.2
 
-@onready var player: Node3D = get_parent()
+@onready var player: Player = get_parent()
+@onready var body: MeshInstance3D = $"../Mesh"
 @onready var offset: Vector3 = position
 
 
 func _ready() -> void:
 	# Stop inheriting the player's movement, so the camera can catch up at its own pace.
 	top_level = true
+	# The arm starts inside the player, so it must not count the player as a wall.
+	add_excluded_object(player.get_rid())
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		turn(event.screen_relative * mouse_sensitivity)
+	elif event is InputEventMouseButton and event.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 # Runs on physics ticks, right after the player moves, so the two never drift apart and jitter.
 func _physics_process(delta: float) -> void:
+	turn(Input.get_vector("look_left", "look_right", "look_up", "look_down") * stick_speed * delta)
+
 	var target: Vector3 = player.global_position + offset
 	# Close a fixed share of the gap per second. exp() keeps that share the same at any tick rate.
 	var horizontal: float = 1.0 - exp(-delta / horizontal_lag)
@@ -23,3 +48,15 @@ func _physics_process(delta: float) -> void:
 	global_position.x = lerpf(global_position.x, target.x, horizontal)
 	global_position.y = lerpf(global_position.y, target.y, vertical)
 	global_position.z = lerpf(global_position.z, target.z, horizontal)
+
+	# Backed against a wall the camera ends up inside the player, so keep only the shadow.
+	var too_close: bool = get_hit_length() < hide_body_distance
+	body.cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if too_close
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	)
+
+
+func turn(degrees: Vector2) -> void:
+	rotation_degrees.y = wrapf(rotation_degrees.y - degrees.x, -180.0, 180.0)
+	rotation_degrees.x = clampf(rotation_degrees.x - degrees.y, min_pitch, max_pitch)

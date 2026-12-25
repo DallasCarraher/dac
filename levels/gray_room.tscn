@@ -29,10 +29,6 @@ size = Vector3(20, 5, 1)
 [sub_resource type="BoxShape3D" id="Shape_wall_x"]
 size = Vector3(20, 20, 1)
 
-[sub_resource type="QuadMesh" id="Mesh_wall_south"]
-material = SubResource("Material_wall")
-size = Vector2(20, 5)
-
 [sub_resource type="BoxMesh" id="Mesh_wall_z"]
 material = SubResource("Material_wall")
 size = Vector3(1, 5, 22)
@@ -89,8 +85,7 @@ shape = SubResource("Shape_wall_x")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 10.5)
 
 [node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=1714580953]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.5)
-mesh = SubResource("Mesh_wall_south")
+mesh = SubResource("Mesh_wall_x")
 
 [node name="Collision" type="CollisionShape3D" parent="WallSouth" unique_id=905200089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
