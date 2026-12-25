@@ -1,6 +1,6 @@
 class_name Fist
 extends Area3D
-## Floats beside the player, flies out when thrown, and comes back.
+## The player's right hand once thrown: it flies out and comes back. Hidden while still on the arm.
 
 enum State { HELD, OUT, RETURNING }
 
@@ -10,10 +10,8 @@ enum State { HELD, OUT, RETURNING }
 @export var throw_range: float = 7.0
 ## An enemy within this many degrees of straight ahead is targeted automatically. 0 turns it off.
 @export var aim_assist_angle: float = 30.0
-## Where the fist floats: meters right of, above, and behind the player's feet.
-@export var hold_offset: Vector3 = Vector3(0.6, 0.9, -0.35)
-## How far the floating fist trails the player, in seconds.
-@export var hold_lag: float = 0.05
+## Where a throw starts: meters right of, above, and behind the player's feet.
+@export var hold_offset: Vector3 = Vector3(0.25, 1.0, -0.4)
 ## How long the game freezes when the fist hits an enemy, in seconds. 0 turns it off.
 @export var hit_freeze_time: float = 0.08
 
@@ -33,29 +31,32 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	match state:
 		State.HELD:
-			global_position = global_position.lerp(hold_point(), 1.0 - exp(-delta / hold_lag))
+			global_position = hold_point()
 		State.OUT:
 			fly_out(delta)
 		State.RETURNING:
 			global_position = global_position.move_toward(hold_point(), throw_speed * delta)
 			if global_position.is_equal_approx(hold_point()):
-				state = State.HELD
+				reset()
 
 
 func throw() -> void:
 	if state != State.HELD:
 		return
 	state = State.OUT
+	visible = true
 	traveled = 0.0
 	target = find_target()
 	$ThrowSound.play()
 	# Aim from the player's center, because the fist itself starts off to one side.
 	var aim_point: Vector3 = player.global_position + Vector3.UP * hold_offset.y + player.facing * throw_range
 	direction = global_position.direction_to(aim_point)
+	basis = Basis.looking_at(player.facing)
 
 
 func reset() -> void:
 	state = State.HELD
+	visible = false
 	global_position = hold_point()
 
 

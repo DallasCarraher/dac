@@ -20,9 +20,10 @@ extends SpringArm3D
 @export var shake_time: float = 0.2
 
 var shake_left: float = 0.0
+var body_hidden: bool = false
 
 @onready var player: Player = get_parent()
-@onready var body: MeshInstance3D = $"../Mesh"
+@onready var character: Character = $"../Character"
 @onready var camera: Camera3D = $Camera
 @onready var offset: Vector3 = position
 
@@ -67,10 +68,9 @@ func _physics_process(delta: float) -> void:
 
 	# Backed against a wall the camera ends up inside the player, so keep only the shadow.
 	var too_close: bool = camera.position.z < hide_body_distance
-	body.cast_shadow = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if too_close
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	)
+	if too_close != body_hidden:
+		body_hidden = too_close
+		character.show_only_shadow(too_close)
 
 
 func turn(degrees: Vector2) -> void:

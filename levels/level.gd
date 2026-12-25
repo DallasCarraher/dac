@@ -41,6 +41,8 @@ func _on_goal_reached() -> void:
 		return
 	finished = true
 	player.set_physics_process(false)
+	# He poses himself from his speed, so without this he would run in place.
+	player.velocity = Vector3.ZERO
 	player.set_process_unhandled_input(false)
 	# Otherwise a chaser could still catch the player after the win.
 	get_tree().call_group("enemies", "set_physics_process", false)

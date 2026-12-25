@@ -2,6 +2,8 @@ class_name Player
 extends CharacterBody3D
 
 signal respawned
+## `chain` is 1 for a normal jump, and 2 or 3 for chained ones.
+signal jumped(chain: int)
 
 ## Run speed in meters per second.
 @export var speed: float = 6.0
@@ -82,6 +84,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = sqrt(2.0 * gravity * heights[jumps_chained])
 		$JumpSound.pitch_scale = 1.0 + jump_chain_pitch * jumps_chained
 		$JumpSound.play()
+		jumped.emit(jumps_chained + 1)
 		jumps_chained = (jumps_chained + 1) % heights.size()
 		# Only drains on the ground, so it measures the time since landing.
 		jump_chain_left = jump_chain_time

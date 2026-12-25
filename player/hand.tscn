@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://cqwdro3x5ciaw"]
+
+[sub_resource type="StandardMaterial3D" id="Material_skin"]
+albedo_color = Color(0.949, 0.7882, 0.6471, 1)
+roughness = 0.85
+
+[sub_resource type="SphereMesh" id="SphereMesh_0"]
+material = SubResource("Material_skin")
+radius = 1.0
+height = 2.0
+radial_segments = 20
+rings = 10
+
+[sub_resource type="StandardMaterial3D" id="Material_wrap_dark"]
+albedo_color = Color(0.7216, 0.3529, 0.1098, 1)
+roughness = 0.85
+
+[sub_resource type="TorusMesh" id="TorusMesh_1"]
+material = SubResource("Material_wrap_dark")
+inner_radius = 0.034
+outer_radius = 0.062
+rings = 20
+ring_segments = 8
+
+[node name="Hand" type="Node3D"]
+
+[node name="Palm" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.062, 0, 0, 0, 0.075, 0, 0, 0, 0.075, 0, -0.075, 0)
+mesh = SubResource("SphereMesh_0")
+
+[node name="Finger1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.048, 0, 0, 0, 0.034, 0, 0, 0, 0.021, -0.022, -0.1055, -0.05)
+mesh = SubResource("SphereMesh_0")
+
+[node name="Finger2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.048, 0, 0, 0, 0.034, 0, 0, 0, 0.021, -0.022, -0.11375, -0.017)
+mesh = SubResource("SphereMesh_0")
+
+[node name="Finger3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.048, 0, 0, 0, 0.034, 0, 0, 0, 0.021, -0.022, -0.11375, 0.017)
+mesh = SubResource("SphereMesh_0")
+
+[node name="Finger4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.048, 0, 0, 0, 0.034, 0, 0, 0, 0.021, -0.022, -0.1055, 0.05)
+mesh = SubResource("SphereMesh_0")
+
+[node name="Thumb" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.02443, -0.01573, 0, 0.00806, 0.03918, 0.01099, -0.00376, -0.01827, 0.02356, -0.045, -0.07, -0.058)
+mesh = SubResource("SphereMesh_0")
+
+[node name="Wrap" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+mesh = SubResource("TorusMesh_1")
