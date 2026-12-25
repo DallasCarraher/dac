@@ -34,10 +34,18 @@ var coyote_left: float = 0.0
 var jump_buffer_left: float = 0.0
 var jump_chain_left: float = 0.0
 var jumps_chained: int = 0
+# Level direction the player last moved in. The fist flies this way.
+var facing: Vector3 = Vector3.FORWARD
 
 @onready var camera_arm: Node3D = $CameraArm
+@onready var fist: Fist = $Fist
 # Starts at the player's place in the level. Checkpoints move it.
 @onready var respawn_position: Vector3 = global_position
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("attack"):
+		fist.throw()
 
 
 func _physics_process(delta: float) -> void:
@@ -74,6 +82,8 @@ func _physics_process(delta: float) -> void:
 	# Turn the input by the camera's heading, so forward always runs away from the camera.
 	# Angles are negated because Vector2 turns the opposite way from a rotation around Y.
 	input = input.rotated(-camera_arm.rotation.y)
+	if not input.is_zero_approx():
+		facing = Vector3(input.x, 0.0, input.y).normalized()
 	var rate: float
 	if is_on_floor():
 		rate = ground_deceleration if input.is_zero_approx() else ground_acceleration
@@ -93,3 +103,4 @@ func respawn() -> void:
 	jump_buffer_left = 0.0
 	jumps_chained = 0
 	camera_arm.snap_to_player()
+	fist.reset()

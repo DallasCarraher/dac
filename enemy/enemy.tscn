@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://d315we37wl4xn"]
+
+[ext_resource type="Script" path="res://enemy/enemy.gd" id="1_enemy"]
+
+[sub_resource type="SphereShape3D" id="Shape_body"]
+
+[sub_resource type="StandardMaterial3D" id="Material_body"]
+albedo_color = Color(0.5, 0.2, 0.7, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_body"]
+material = SubResource("Material_body")
+radius = 0.6
+height = 1.2
+
+[sub_resource type="SphereMesh" id="Mesh_eye"]
+radius = 0.14
+height = 0.28
+
+[sub_resource type="StandardMaterial3D" id="Material_spark"]
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_spark"]
+material = SubResource("Material_spark")
+radius = 0.12
+height = 0.24
+radial_segments = 8
+rings = 4
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="Enemy" type="Area3D" unique_id=893957317 groups=["enemies"]]
+script = ExtResource("1_enemy")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1848147849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="." unique_id=54648150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=1878665499]
+mesh = SubResource("Mesh_body")
+
+[node name="LeftEye" type="MeshInstance3D" parent="Visual" unique_id=107362592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.2, -0.5)
+mesh = SubResource("Mesh_eye")
+
+[node name="RightEye" type="MeshInstance3D" parent="Visual" unique_id=1482173168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.2, -0.5)
+mesh = SubResource("Mesh_eye")
+
+[node name="Burst" type="CPUParticles3D" parent="Visual" unique_id=40687508]
+emitting = false
+amount = 20
+lifetime = 0.6
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_spark")
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, -6, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 5.0
+scale_amount_curve = SubResource("Curve_shrink")

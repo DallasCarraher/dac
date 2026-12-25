@@ -1,0 +1,76 @@
+class_name Enemy
+extends Area3D
+## Patrols from side to side. Touching it sends the player back; the fist defeats it.
+
+## How far it walks to each side of where it is placed, in meters.
+@export var patrol_distance: float = 2.5
+## Walking speed in meters per second.
+@export var patrol_speed: float = 2.0
+## How far a hit throws it back, in meters.
+@export var knockback_distance: float = 2.5
+## How high a hit throws it, in meters.
+@export var knockback_height: float = 1.5
+## How long it tumbles before it bursts, in seconds.
+@export var tumble_time: float = 0.4
+
+var patrolled: float = 0.0
+var heading: float = 1.0
+
+@onready var start: Vector3 = position
+@onready var visual: Node3D = $Visual
+@onready var body: MeshInstance3D = $Visual/Body
+@onready var burst: CPUParticles3D = $Visual/Burst
+
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+
+func _physics_process(delta: float) -> void:
+	patrolled += heading * patrol_speed * delta
+	if absf(patrolled) >= patrol_distance:
+		patrolled = clampf(patrolled, -patrol_distance, patrol_distance)
+		heading = -heading
+	position = start + basis.x * patrolled
+	# The model faces -Z, so turn it a quarter to face along X.
+	visual.rotation.y = lerp_angle(visual.rotation.y, -heading * PI / 2.0, 1.0 - exp(-delta * 10.0))
+
+
+func center() -> Vector3:
+	return visual.global_position
+
+
+func hit(direction: Vector3) -> void:
+	# Stop being an enemy at once, so it can't be hit twice or hurt the player while it tumbles.
+	remove_from_group("enemies")
+	set_physics_process(false)
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+
+	var flash: StandardMaterial3D = StandardMaterial3D.new()
+	flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	body.material_override = flash
+	var away: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+	var spin_axis: Vector3 = Vector3.UP.cross(away).normalized()
+	var landing: Vector3 = visual.global_position + away * knockback_distance + Vector3.UP * knockback_height
+
+	var tween: Tween = create_tween()
+	tween.tween_property(visual, "global_position", landing, tumble_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_method(spin.bind(visual.global_basis, spin_axis), 0.0, TAU * 1.5, tumble_time)
+	tween.parallel().tween_callback(body.set.bind("material_override", null)).set_delay(0.1)
+	tween.tween_property(visual, "scale", Vector3.ONE * 1.4, 0.08)
+	tween.tween_callback(burst.restart)
+	for part: Node3D in [body, $Visual/LeftEye, $Visual/RightEye]:
+		tween.parallel().tween_property(part, "scale", Vector3.ONE * 0.01, 0.1)
+	tween.tween_callback(body.hide)
+	await burst.finished
+	queue_free()
+
+
+func spin(angle: float, from: Basis, axis: Vector3) -> void:
+	visual.global_basis = Basis(axis, angle) * from
+
+
+func _on_body_entered(other: Node3D) -> void:
+	if other is Player:
+		other.respawn()

@@ -41,6 +41,7 @@ func _on_goal_reached() -> void:
 		return
 	finished = true
 	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
 	message_label.text = "Level complete!\n%d of %d collected\nJump to play again" % [collected, total]
 	message_label.show()
 	await get_tree().create_timer(restart_delay).timeout

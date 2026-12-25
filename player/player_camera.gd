@@ -14,6 +14,12 @@ extends SpringArm3D
 @export var max_pitch: float = 20.0
 ## The player's body is hidden when the camera is closer than this, in meters.
 @export var hide_body_distance: float = 1.2
+## How far the camera jumps around when a hit shakes it, in meters.
+@export var shake_distance: float = 0.12
+## How long a shake takes to die down, in seconds. 0 turns it off.
+@export var shake_time: float = 0.2
+
+var shake_left: float = 0.0
 
 @onready var player: Player = get_parent()
 @onready var body: MeshInstance3D = $"../Mesh"
@@ -32,8 +38,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		turn(event.screen_relative * mouse_sensitivity)
-	elif event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# This click only takes the mouse back; it must not also throw the fist.
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -50,6 +58,13 @@ func _physics_process(delta: float) -> void:
 	global_position.y = lerpf(global_position.y, target.y, vertical)
 	global_position.z = lerpf(global_position.z, target.z, horizontal)
 
+	if shake_left > 0.0:
+		shake_left = maxf(shake_left - delta, 0.0)
+		var strength: float = shake_distance * shake_left / shake_time
+		# These offsets move only the picture, so the shake can't disturb the follow or the wall check.
+		camera.h_offset = randf_range(-strength, strength)
+		camera.v_offset = randf_range(-strength, strength)
+
 	# Backed against a wall the camera ends up inside the player, so keep only the shadow.
 	var too_close: bool = camera.position.z < hide_body_distance
 	body.cast_shadow = (
@@ -61,6 +76,10 @@ func _physics_process(delta: float) -> void:
 func turn(degrees: Vector2) -> void:
 	rotation_degrees.y = wrapf(rotation_degrees.y - degrees.x, -180.0, 180.0)
 	rotation_degrees.x = clampf(rotation_degrees.x - degrees.y, min_pitch, max_pitch)
+
+
+func shake() -> void:
+	shake_left = shake_time
 
 
 func snap_to_player() -> void:
