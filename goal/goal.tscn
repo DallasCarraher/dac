@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://cqrhagg0glf4"]
+
+[ext_resource type="Script" path="res://goal/goal.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Material_main"]
+albedo_color = Color(0.2, 0.9, 0.4, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 0.4, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="CylinderMesh" id="Mesh_main"]
+material = SubResource("Material_main")
+top_radius = 0.3
+bottom_radius = 1.0
+height = 3.0
+
+[sub_resource type="CylinderShape3D" id="Shape_main"]
+height = 3.0
+radius = 1.0
+
+[node name="Goal" type="Area3D" unique_id=42283912]
+script = ExtResource("1_script")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=628990524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("Mesh_main")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1676477209]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Shape_main")

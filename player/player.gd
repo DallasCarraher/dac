@@ -36,6 +36,8 @@ var jump_chain_left: float = 0.0
 var jumps_chained: int = 0
 
 @onready var camera_arm: Node3D = $CameraArm
+# Starts at the player's place in the level. Checkpoints move it.
+@onready var respawn_position: Vector3 = global_position
 
 
 func _physics_process(delta: float) -> void:
@@ -82,3 +84,12 @@ func _physics_process(delta: float) -> void:
 	velocity.z = run.y
 
 	move_and_slide()
+
+
+func respawn() -> void:
+	global_position = respawn_position
+	velocity = Vector3.ZERO
+	coyote_left = 0.0
+	jump_buffer_left = 0.0
+	jumps_chained = 0
+	camera_arm.snap_to_player()

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="dac"
-run/main_scene="res://levels/gray_room.tscn"
+run/main_scene="res://levels/level_1.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [input]

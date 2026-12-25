@@ -17,6 +17,7 @@ extends SpringArm3D
 
 @onready var player: Player = get_parent()
 @onready var body: MeshInstance3D = $"../Mesh"
+@onready var camera: Camera3D = $Camera
 @onready var offset: Vector3 = position
 
 
@@ -50,7 +51,7 @@ func _physics_process(delta: float) -> void:
 	global_position.z = lerpf(global_position.z, target.z, horizontal)
 
 	# Backed against a wall the camera ends up inside the player, so keep only the shadow.
-	var too_close: bool = get_hit_length() < hide_body_distance
+	var too_close: bool = camera.position.z < hide_body_distance
 	body.cast_shadow = (
 		GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if too_close
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -60,3 +61,7 @@ func _physics_process(delta: float) -> void:
 func turn(degrees: Vector2) -> void:
 	rotation_degrees.y = wrapf(rotation_degrees.y - degrees.x, -180.0, 180.0)
 	rotation_degrees.x = clampf(rotation_degrees.x - degrees.y, min_pitch, max_pitch)
+
+
+func snap_to_player() -> void:
+	global_position = player.global_position + offset

@@ -36,3 +36,4 @@ spring_length = 6.0
 script = ExtResource("2_camera")
 
 [node name="Camera" type="Camera3D" parent="CameraArm" unique_id=2133231771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
