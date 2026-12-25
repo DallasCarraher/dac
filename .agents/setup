@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: Godot on PATH as `godot`, and Git LFS configured.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+GODOT_VERSION="4.8-stable"
+GODOT_SHA256="df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893"
+GODOT_NAME="Godot_v${GODOT_VERSION}_linux.x86_64"
+
+# `godot --version` prints 4.8.stable.official.<hash>.
+installed="$(godot --version 2>/dev/null || true)"
+if [[ "$installed" == "${GODOT_VERSION/-/.}.official."* ]]; then
+  echo "Godot $installed already installed"
+else
+  echo "Installing Godot $GODOT_VERSION"
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL --compressed --retry 3 -o "$tmp/godot.zip" \
+    "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${GODOT_NAME}.zip"
+  echo "$GODOT_SHA256  $tmp/godot.zip" | sha256sum --check --quiet
+  unzip -q "$tmp/godot.zip" -d "$tmp"
+  sudo install -m 755 "$tmp/$GODOT_NAME" /usr/local/bin/godot
+  godot --version
+fi
+
+if ! command -v git-lfs >/dev/null; then
+  echo "Installing Git LFS"
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq git-lfs
+fi
+# Sets the LFS filters and this repo's hooks, then replaces any pointer files
+# the clone left behind with the real assets.
+git lfs install
+git lfs pull
