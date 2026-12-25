@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prepares a fresh Amp orb: Godot on PATH as `godot`, and Git LFS configured.
+# Prepares a fresh Amp orb: Godot on PATH as `godot`, Git LFS configured, and a virtual
+# display for .agents/record_clips.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -24,10 +25,13 @@ else
   godot --version
 fi
 
-if ! command -v git-lfs >/dev/null; then
-  echo "Installing Git LFS"
+packages=()
+command -v git-lfs >/dev/null || packages+=(git-lfs)
+command -v xvfb-run >/dev/null || packages+=(xvfb)
+if ((${#packages[@]})); then
+  echo "Installing ${packages[*]}"
   sudo apt-get update -qq
-  sudo apt-get install -y -qq git-lfs
+  sudo apt-get install -y -qq "${packages[@]}"
 fi
 # Sets the LFS filters and this repo's hooks, then replaces any pointer files
 # the clone left behind with the real assets.

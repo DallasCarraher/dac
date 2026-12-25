@@ -19,6 +19,22 @@ tutors and does not write solutions. Here, write the code.
 - When a question is about how the engine does something underneath (collision response, camera
   math, animation blending), answer it briefly and suggest it as a Kestrel exercise.
 
+## Before and after videos
+
+- **Show a before and an after video for every change the owner can see or feel in the game**, such
+  as movement, camera, levels, or effects. Embed both, side by side, in the reply that reports the
+  change. Skip them for docs, tooling, and refactors that leave the game playing the same.
+- Record them with `.agents/record_clips <input script> <name> [before ref]`. It plays one input
+  script against the before ref (default `HEAD`) and the working tree, so if the change is already
+  committed, pass the commit before it.
+- The input script is a throwaway `extends SceneTree` script that loads the main scene, sends key
+  events, and calls `quit()`. Keep it to 5 to 10 seconds that exercise only what changed. Draw the
+  held keys, the value that changed (such as speed), and `OS.get_cmdline_user_args()[0]`, which is
+  `BEFORE` or `AFTER`, on screen.
+- Check frames from both videos before replying. If the difference is not visible, change the input
+  script and record again.
+- If there is no before to play, such as a new level, show only the after video and say so.
+
 ## Scope
 
 - Separate linear levels, like Rayman 2. No open world or level streaming.

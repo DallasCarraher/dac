@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Records the same scripted input before and after a change:
+#   .agents/record_clips <input script> <name> [before ref, default HEAD]
+# "After" is the working tree. Writes .amp/in/artifacts/<name>_{before,after}.mp4.
+set -euo pipefail
+
+input="$(realpath "$1")"
+name="$2"
+ref="${3:-HEAD}"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+out="$PWD/.amp/in/artifacts"
+mkdir -p "$out"
+tmp="$(mktemp -d)"
+trap 'git worktree remove --force "$tmp/project" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+git worktree add --quiet --detach "$tmp/project" "$ref"
+
+record() { # <project dir> <before|after>
+  local log="$tmp/$2.log"
+  godot --headless --path "$1" --import >"$log" 2>&1
+  # Movie mode renders every frame at a fixed 60 fps, so a slow software renderer still gives smooth video.
+  if ! timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$1" --audio-driver Dummy \
+    --write-movie "$tmp/$2.avi" --fixed-fps 60 --script "$input" -- "${2^^}" >"$log" 2>&1 ||
+    grep -q 'SCRIPT ERROR' "$log"; then
+    echo "Recording \"$2\" failed:" >&2
+    cat "$log" >&2
+    return 1
+  fi
+  ffmpeg -loglevel error -y -i "$tmp/$2.avi" -an -c:v libx264 -crf 20 -pix_fmt yuv420p \
+    -movflags +faststart "$out/${name}_$2.mp4"
+  echo "$out/${name}_$2.mp4"
+}
+
+status=0
+record "$tmp/project" before & before=$!
+record "$PWD" after & after=$!
+wait "$before" || status=1
+wait "$after" || status=1
+exit "$status"
