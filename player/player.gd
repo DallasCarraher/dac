@@ -108,6 +108,7 @@ func _physics_process(delta: float) -> void:
 
 
 func respawn() -> void:
+	$DeathSound.play()
 	global_position = respawn_position
 	velocity = Vector3.ZERO
 	coyote_left = 0.0

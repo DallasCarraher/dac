@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://player/fist.tscn" id="3_fist"]
 [ext_resource type="AudioStream" path="res://player/player_land.ogg" id="landsound"]
 [ext_resource type="AudioStream" path="res://player/player_jump.ogg" id="jumpsound"]
+[ext_resource type="AudioStream" path="res://player/player_death.ogg" id="deathsound"]
 
 [sub_resource type="StandardMaterial3D" id="Material_body"]
 albedo_color = Color(0.95, 0.5, 0.15, 1)
@@ -30,6 +31,11 @@ stream_0/stream = ExtResource("jumpsound")
 random_pitch = 1.1
 streams_count = 1
 stream_0/stream = ExtResource("landsound")
+
+[sub_resource type="AudioStreamRandomizer" id="Randomizer_deathsound"]
+random_pitch = 1.05
+streams_count = 1
+stream_0/stream = ExtResource("deathsound")
 
 [node name="Player" type="CharacterBody3D" unique_id=1425113986]
 script = ExtResource("1_player")
@@ -60,3 +66,7 @@ volume_db = -8.0
 [node name="LandSound" type="AudioStreamPlayer" parent="." unique_id=610475523]
 stream = SubResource("Randomizer_landsound")
 volume_db = -12.0
+
+[node name="DeathSound" type="AudioStreamPlayer" parent="." unique_id=1720934415]
+stream = SubResource("Randomizer_deathsound")
+volume_db = -9.0

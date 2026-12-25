@@ -22,4 +22,4 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 ## Credits
 
 Sound effects by [Kenney](https://kenney.nl), CC0, from his
-[Godot starter kits](https://github.com/KenneyNL).
+[Godot starter kits](https://github.com/KenneyNL). The goal fanfare is generated.

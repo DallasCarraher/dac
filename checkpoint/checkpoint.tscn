@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dc7sq1yj7lssk"]
 
 [ext_resource type="Script" path="res://checkpoint/checkpoint.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://checkpoint/checkpoint_reached.ogg" id="reachedsound"]
 
 [sub_resource type="StandardMaterial3D" id="Material_main"]
 albedo_color = Color(0.3, 0.5, 0.9, 1)
@@ -24,3 +25,7 @@ mesh = SubResource("Mesh_main")
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=2126020245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("Shape_main")
+
+[node name="ReachedSound" type="AudioStreamPlayer" parent="." unique_id=845120937]
+stream = ExtResource("reachedsound")
+volume_db = -8.0

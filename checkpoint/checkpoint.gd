@@ -16,6 +16,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if body is Player and not active:
 		active = true
 		body.respawn_position = global_position
+		$ReachedSound.play()
 		var material: StandardMaterial3D = StandardMaterial3D.new()
 		material.albedo_color = active_color
 		mesh.material_override = material
