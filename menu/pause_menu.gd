@@ -1,7 +1,17 @@
 extends CanvasLayer
 ## Freezes the game and shows Resume, Restart, Title screen and the volume sliders. Its process mode is Always, so it keeps working while paused.
 
+## How much quieter the music gets while the menu is open, in decibels. -10 sounds about half as loud.
+@export var paused_music_db: float = -10.0
+## How long the music takes to get quieter or come back, in seconds.
+@export var music_fade_time: float = 0.3
+
+var music_tween: Tween
+
 @onready var resume_button: Button = $Buttons/Resume
+@onready var music_slider: HSlider = $Buttons/Music/Slider
+# An effect on the Music bus, separate from the bus volume, so fading never changes the player's setting.
+@onready var music_fade: AudioEffectAmplify = AudioServer.get_bus_effect(AudioServer.get_bus_index("Music"), 0)
 
 
 func _ready() -> void:
@@ -18,8 +28,15 @@ func _ready() -> void:
 		row.draw.connect(_draw_focus.bind(row, slider))
 		slider.focus_entered.connect(row.queue_redraw)
 		slider.focus_exited.connect(row.queue_redraw)
+	music_slider.focus_entered.connect(_fade_music)
+	music_slider.focus_exited.connect(_fade_music)
 	# The game's own effects are paused with it, so play one from the menu to hear the new volume.
 	$Buttons/Effects/Slider.value_changed.connect(func(_volume: float) -> void: $EffectsSample.play())
+
+
+func _exit_tree() -> void:
+	# Restart and Title screen remove the menu before the fade ends, but the bus outlives it.
+	music_fade.volume_db = 0.0
 
 
 func _draw_focus(row: HBoxContainer, slider: HSlider) -> void:
@@ -42,6 +59,18 @@ func set_paused(paused: bool) -> void:
 	if paused:
 		# Without a focused button, the keyboard and gamepad would have nothing to move from.
 		resume_button.grab_focus()
+	_fade_music()
+
+
+## Lowers the music while the menu is open, except on the Music slider, where the player needs to hear the real volume.
+func _fade_music() -> void:
+	if not is_inside_tree():
+		return
+	if music_tween:
+		music_tween.kill()
+	var volume_db: float = paused_music_db if visible and not music_slider.has_focus() else 0.0
+	music_tween = create_tween()
+	music_tween.tween_property(music_fade, "volume_db", volume_db, music_fade_time)
 
 
 func _on_restart_pressed() -> void:
