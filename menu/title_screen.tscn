@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://menu/title_screen.gd" id="1_title"]
 [ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://goal/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://menu/volume_sliders.tscn" id="5_volume"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="3_player"]
 
 [sub_resource type="Environment" id="Environment_title"]
@@ -102,7 +103,7 @@ text = "dac"
 offset_left = 96.0
 offset_top = 330.0
 offset_right = 416.0
-offset_bottom = 474.0
+offset_bottom = 602.0
 theme = ExtResource("2_theme")
 theme_override_constants/separation = 16
 
@@ -115,6 +116,9 @@ text = "Play"
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 text = "Quit"
+
+[node name="VolumeSliders" parent="Menu/Buttons" instance=ExtResource("5_volume")]
+layout_mode = 2
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("music")

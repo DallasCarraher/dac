@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://nph8ivfq13m2"]
+
+[ext_resource type="Script" path="res://menu/volume_sliders.gd" id="1_sliders"]
+[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
+[ext_resource type="AudioStream" path="res://collectible/collect.ogg" id="3_sample"]
+
+[node name="VolumeSliders" type="VBoxContainer"]
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 16
+script = ExtResource("1_sliders")
+
+[node name="Music" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+
+[node name="Row" type="HBoxContainer" parent="Music"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Music/Row"]
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+text = "Music"
+
+[node name="Slider" type="HSlider" parent="Music/Row"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+
+[node name="Effects" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+
+[node name="Row" type="HBoxContainer" parent="Effects"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Effects/Row"]
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+text = "Effects"
+
+[node name="Slider" type="HSlider" parent="Effects/Row"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+
+[node name="EffectsSample" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_sample")
+volume_db = -4.0
+bus = &"Effects"
