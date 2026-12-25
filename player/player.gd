@@ -4,6 +4,8 @@ extends CharacterBody3D
 signal respawned
 ## `chain` is 1 for a normal jump, and 2 or 3 for chained ones.
 signal jumped(chain: int)
+## `fall_speed` is how fast the player hit the floor, in meters per second.
+signal landed(fall_speed: float)
 
 ## Run speed in meters per second.
 @export var speed: float = 6.0
@@ -108,8 +110,10 @@ func _physics_process(delta: float) -> void:
 	var was_airborne: bool = not is_on_floor()
 	var fall_speed: float = -velocity.y
 	move_and_slide()
-	if was_airborne and is_on_floor() and fall_speed >= land_sound_min_speed:
-		$LandSound.play()
+	if was_airborne and is_on_floor():
+		landed.emit(fall_speed)
+		if fall_speed >= land_sound_min_speed:
+			$LandSound.play()
 
 
 func respawn() -> void:

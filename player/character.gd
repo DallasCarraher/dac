@@ -22,6 +22,10 @@ extends Node3D
 @export var land_bend: float = 45.0
 ## How long the knees take to straighten after landing, in seconds.
 @export var land_time: float = 0.18
+## Landing at a run from at least this high ends in a forward roll, in meters.
+@export var roll_min_drop: float = 3.2
+## How long the landing roll lasts, in seconds. 0 turns it off.
+@export var roll_time: float = 0.5
 ## How hard hair and cloth spring back into place. Higher makes them stiffer.
 @export var trail_stiffness: float = 220.0
 ## How much the air holds hair and cloth back as he moves. Higher makes them trail further.
@@ -40,6 +44,7 @@ var stride: float = 0.0
 var breath: float = 0.0
 var flip_left: float = 0.0
 var land_left: float = 0.0
+var roll_left: float = 0.0
 var was_on_floor: bool = true
 
 @onready var player: Player = get_parent()
@@ -55,6 +60,7 @@ var was_on_floor: bool = true
 
 func _ready() -> void:
 	player.jumped.connect(_on_player_jumped)
+	player.landed.connect(_on_player_landed)
 	player.respawned.connect(_on_player_respawned)
 
 
@@ -74,23 +80,39 @@ func _physics_process(delta: float) -> void:
 	was_on_floor = on_floor
 	flip_left = maxf(flip_left - delta, 0.0)
 	land_left = maxf(land_left - delta, 0.0)
+	roll_left = maxf(roll_left - delta, 0.0)
 
-	if flip_left > 0.0:
+	if roll_left > 0.0:
+		# A jump during the roll starts right away, and he finishes turning in the air.
+		pose_ball(blend)
+	elif flip_left > 0.0:
 		pose_tuck(blend)
 	elif on_floor:
 		pose_ground(delta, blend)
 	else:
 		pose_air(blend)
-	if fist_away:
+	if fist_away and roll_left <= 0.0:
 		pose_arm(right_arm, 95.0, 5.0, 0.0, blend)
 		turn_joint(torso, Vector3(torso.rotation_degrees.x, 25.0, 0.0), blend)
 
-	# Forward somersault. It ends on a full turn, which looks the same as no turn.
-	hips.rotation.x = -TAU * (1.0 - flip_left / flip_time) if flip_left > 0.0 else 0.0
+	# Forward somersault or roll. Both end on a full turn, which looks the same as no turn.
+	var turned: float = 0.0
+	if roll_left > 0.0:
+		turned = 1.0 - roll_left / roll_time
+	elif flip_left > 0.0:
+		turned = 1.0 - flip_left / flip_time
+	hips.rotation.x = -TAU * turned
 	# Keep the lower foot on the ground, so bending the knees lowers the body instead of lifting the feet.
 	var height: float = HIP_HEIGHT
 	var stretch: float = 0.0
-	if on_floor:
+	var shift: float = 0.0
+	if on_floor and roll_left > 0.0:
+		var ball: Vector2 = ball_offset()
+		shift = ball.x
+		height = ball.y
+		# He turns too fast for the usual easing, which would leave him floating or sunk into the floor.
+		hips.position.y = height
+	elif on_floor:
 		height = ANKLE_HEIGHT + maxf(leg_reach(left_leg), leg_reach(right_leg))
 		# Running, he hops from foot to foot: low as each foot passes under him, high while his legs are split.
 		var run: float = run_amount()
@@ -98,6 +120,7 @@ func _physics_process(delta: float) -> void:
 		height = maxf(height, lerpf(height, hop, run))
 		stretch = run_squash * (absf(sin(stride)) * 2.0 - 1.0) * run
 	hips.position.y = lerpf(hips.position.y, height, blend)
+	hips.position.z = lerpf(hips.position.z, shift, blend)
 	# Thinner when taller and wider when shorter, so he looks springy instead of resized.
 	var tall: float = lerpf(torso.scale.y, 1.0 + stretch, blend)
 	torso.scale = Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall))
@@ -145,6 +168,45 @@ func pose_tuck(blend: float) -> void:
 	turn_joint(head, Vector3(-30.0, 0.0, 0.0), blend)
 
 
+## Curled up tighter than in the air, so he rolls over his back instead of his head.
+func pose_ball(blend: float) -> void:
+	for leg: Node3D in [left_leg, right_leg]:
+		pose_leg(leg, 125.0, 135.0, blend)
+	for arm: Node3D in [left_arm, right_arm]:
+		pose_arm(arm, 60.0, 8.0, 60.0, blend)
+	turn_joint(torso, Vector3(-65.0, 0.0, 0.0), blend)
+	turn_joint(head, Vector3(-55.0, 0.0, 0.0), blend)
+
+
+## Where the hips go so the curled-up body rests on the floor (y) and turns around its middle (x is forward and back).
+func ball_offset() -> Vector2:
+	# The parts that can touch the floor, as a center and a radius each.
+	var parts: Array[Vector4] = [
+		ball_part(hips, Vector3.ZERO, 0.13),
+		ball_part(torso, Vector3(0.0, -0.12, 0.0), 0.17),
+		ball_part(torso, Vector3(0.0, 0.25, 0.0), 0.14),
+		ball_part(head, Vector3(0.0, 0.17, 0.0), 0.16),
+	]
+	for leg: Node3D in [left_leg, right_leg]:
+		parts.append(ball_part(leg.get_node("Knee"), Vector3.ZERO, 0.12))
+		parts.append(ball_part(leg.get_node("Knee/Foot"), Vector3(0.0, 0.0, 0.03), 0.1))
+		parts.append(ball_part(leg.get_node("Knee/Foot"), Vector3(0.0, 0.0, -0.13), 0.1))
+	var lowest: float = INF
+	var front: float = INF
+	var back: float = -INF
+	for part: Vector4 in parts:
+		lowest = minf(lowest, part.y - part.w)
+		front = minf(front, part.z - part.w)
+		back = maxf(back, part.z + part.w)
+	return Vector2(-(front + back) / 2.0, -lowest)
+
+
+## A point in a joint's own space, relative to the hips but in the character's directions, with `radius` as w.
+func ball_part(joint: Node3D, offset: Vector3, radius: float) -> Vector4:
+	var point: Vector3 = to_local(joint.to_global(offset)) - hips.position
+	return Vector4(point.x, point.y, point.z, radius)
+
+
 ## 0 standing still, 1 at full running speed.
 func run_amount() -> float:
 	return clampf(Vector2(player.velocity.x, player.velocity.z).length() / player.speed, 0.0, 1.0)
@@ -187,6 +249,13 @@ func _on_player_jumped(chain: int) -> void:
 	flip_left = flip_time if chain == 3 else 0.0
 
 
+func _on_player_landed(fall_speed: float) -> void:
+	var drop: float = fall_speed * fall_speed / (2.0 * player.gravity)
+	if drop >= roll_min_drop and run_amount() >= 0.5:
+		roll_left = roll_time
+
+
 func _on_player_respawned() -> void:
+	roll_left = 0.0
 	flip_left = 0.0
 	land_left = 0.0
