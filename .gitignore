@@ -1,0 +1,16 @@
+# Godot 4 editor cache and imported asset data (regenerated on open)
+.godot/
+
+# Android export build files
+/android/
+
+# Export output
+/build/
+/export/
+
+# Blender backup files
+*.blend1
+
+# OS noise
+.DS_Store
+Thumbs.db

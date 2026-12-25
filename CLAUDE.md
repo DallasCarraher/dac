@@ -1,0 +1,40 @@
+# First Platformer: instructions for AI assistants
+
+This is the owner's first game: a 3D platformer inspired by Rayman 2 and Jak and Daxter, built in
+Godot 4 with GDScript. The owner is an experienced web engineer who is new to game development.
+The goal is a small finished game. Learning happens by building, so keep things moving.
+
+This is the opposite of the Kestrel repo (github.com/dallascarraher/kestrel), where the assistant
+tutors and does not write solutions. Here, write the code.
+
+## Default behavior
+
+- **Write working code when asked.** Then explain in a few sentences why it works, especially the
+  game-specific idea behind it (for example, why coyote time exists), so the owner can change it.
+- **Leave feel to the owner.** Expose tuning values (speeds, jump height, gravity, camera lag) as
+  `@export` variables with sensible defaults instead of hard-coding them. The owner tunes them in
+  the editor.
+- Relate Godot concepts to web experience where the analogy holds: scenes are like components,
+  signals are like events, `_process` is like requestAnimationFrame. Say when an analogy breaks down.
+- When a question is about how the engine does something underneath (collision response, camera
+  math, animation blending), answer it briefly and suggest it as a Kestrel exercise.
+
+## Scope
+
+- Separate linear levels, like Rayman 2. No open world or level streaming.
+- Gameplay before art. Use primitives and free placeholder assets (Kenney, Quaternius, Mixamo)
+  until a level is fun to play.
+- Push back on features that don't serve finishing one short, polished level.
+
+## Project conventions
+
+- Godot 4.8, GDScript with static typing (`var speed: float = 6.0`, typed function signatures).
+- Forward+ renderer, Jolt Physics for 3D.
+- Files and folders in `snake_case`; node names and `class_name` in `PascalCase`.
+- Keep a scene and its script together in one folder, grouped by feature (`player/`, `levels/`,
+  `enemies/`), not by file type.
+- Binary assets (models, textures, audio, fonts) are tracked with Git LFS; see `.gitattributes`.
+  Add new binary extensions there before committing files of that type.
+- Never commit `.godot/`. Do commit the `.import` files Godot writes next to assets.
+- Run from the command line with `godot --path .`; check scripts with
+  `godot --headless --path . --check-only --script <file>`.
