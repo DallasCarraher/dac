@@ -18,8 +18,17 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 5. One enemy and one way to deal with it.
 6. Art, starting with free placeholders.
 7. Menu, sound, an ending, and a release on itch.io.
+8. Replace the placeholder music with original tracks by Dallas.
 
 ## Credits
 
 Sound effects by [Kenney](https://kenney.nl), CC0, from his
 [Godot starter kits](https://github.com/KenneyNL). The goal fanfare is generated.
+
+Music, both placeholders from OpenGameArt until Dallas makes original tracks. To swap one, replace
+`levels/level_music.ogg` or `menu/title_music.ogg` under the same name, and remove its credit here:
+
+- Level: [Bamboo Blitz](https://opengameart.org/content/bamboo-blitz) by Tsorthan Grove, CC0.
+- Title screen: [I think I'd stay](https://opengameart.org/content/i-think-id-stay-jungle-chill) by
+  Emmntt (emmntt.tilda.ws), listed as CC0, with a notice asking for
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) credit. Re-encoded at a lower bitrate.

@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://ctxw0lnlbrv7w"]
 
+[ext_resource type="AudioStream" path="res://menu/title_music.ogg" id="music"]
 [ext_resource type="Script" path="res://menu/title_screen.gd" id="1_title"]
 [ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://goal/goal.tscn" id="4_goal"]
@@ -114,3 +115,8 @@ text = "Play"
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 text = "Quit"
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+volume_db = -9.0
+autoplay = true

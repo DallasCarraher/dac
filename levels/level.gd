@@ -2,6 +2,8 @@ extends Node3D
 
 ## Seconds after finishing before jump restarts the level, so a jump into the goal doesn't skip the message.
 @export var restart_delay: float = 1.0
+## How long the music takes to fade out at the goal, in seconds, to make room for the fanfare.
+@export var music_fade_time: float = 0.6
 
 var collected: int = 0
 var total: int = 0
@@ -48,5 +50,6 @@ func _on_goal_reached() -> void:
 	get_tree().call_group("enemies", "set_physics_process", false)
 	message_label.text = "Level complete!\n%d of %d collected\nJump to play again" % [collected, total]
 	message_label.show()
+	create_tween().tween_property($Music, "volume_linear", 0.0, music_fade_time)
 	await get_tree().create_timer(restart_delay).timeout
 	can_restart = true

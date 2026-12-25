@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://ck42t4vnv5bs6"]
 
+[ext_resource type="AudioStream" path="res://levels/level_music.ogg" id="music"]
 [ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
@@ -194,3 +195,8 @@ theme_override_colors/font_color = Color(0, 0, 0, 1)
 horizontal_alignment = 1
 
 [node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+volume_db = -17.0
+autoplay = true
