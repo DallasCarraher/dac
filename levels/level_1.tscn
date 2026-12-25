@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
+[ext_resource type="PackedScene" path="res://enemy/chaser.tscn" id="chaser"]
 [ext_resource type="PackedScene" path="res://goal/goal.tscn" id="goal"]
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
 [ext_resource type="Script" path="res://hazard/hazard.gd" id="hazard_script"]
@@ -155,6 +156,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 7.8, -76.5)
 
 [node name="Enemy" parent="." unique_id=903517264 instance=ExtResource("enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14.5)
+
+[node name="Chaser" parent="." unique_id=1534920876 instance=ExtResource("chaser")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 3.5, -70)
+patrol_distance = 2.0
 
 [node name="Checkpoint" parent="." unique_id=1572156076 instance=ExtResource("checkpoint")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2, -42.5)

@@ -16,7 +16,7 @@ extends Area3D
 var patrolled: float = 0.0
 var heading: float = 1.0
 
-@onready var start: Vector3 = position
+@onready var start: Vector3 = global_position
 @onready var visual: Node3D = $Visual
 @onready var body: MeshInstance3D = $Visual/Body
 @onready var burst: CPUParticles3D = $Visual/Burst
@@ -31,9 +31,14 @@ func _physics_process(delta: float) -> void:
 	if absf(patrolled) >= patrol_distance:
 		patrolled = clampf(patrolled, -patrol_distance, patrol_distance)
 		heading = -heading
-	position = start + basis.x * patrolled
-	# The model faces -Z, so turn it a quarter to face along X.
-	visual.rotation.y = lerp_angle(visual.rotation.y, -heading * PI / 2.0, 1.0 - exp(-delta * 10.0))
+	global_position = start + global_basis.x * patrolled
+	face(global_basis.x * heading, delta)
+
+
+# Turns the model smoothly toward a direction in the level. The model's front is -Z.
+func face(direction: Vector3, delta: float) -> void:
+	var angle: float = atan2(-direction.x, -direction.z) - global_rotation.y
+	visual.rotation.y = lerp_angle(visual.rotation.y, angle, 1.0 - exp(-delta * 10.0))
 
 
 func center() -> Vector3:
@@ -62,7 +67,7 @@ func hit(direction: Vector3) -> void:
 	tween.tween_property(visual, "scale", Vector3.ONE * 1.4, 0.08)
 	tween.tween_callback(burst.restart)
 	tween.parallel().tween_callback($BurstSound.play)
-	for part: Node3D in [body, $Visual/LeftEye, $Visual/RightEye]:
+	for part: Node3D in visual.find_children("*", "MeshInstance3D"):
 		tween.parallel().tween_property(part, "scale", Vector3.ONE * 0.01, 0.1)
 	tween.tween_callback(body.hide)
 	await burst.finished

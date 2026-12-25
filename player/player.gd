@@ -1,6 +1,8 @@
 class_name Player
 extends CharacterBody3D
 
+signal respawned
+
 ## Run speed in meters per second.
 @export var speed: float = 6.0
 ## How fast the player gains speed or turns on the ground, in meters per second squared.
@@ -116,3 +118,4 @@ func respawn() -> void:
 	jumps_chained = 0
 	camera_arm.snap_to_player()
 	fist.reset()
+	respawned.emit()

@@ -42,6 +42,8 @@ func _on_goal_reached() -> void:
 	finished = true
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
+	# Otherwise a chaser could still catch the player after the win.
+	get_tree().call_group("enemies", "set_physics_process", false)
 	message_label.text = "Level complete!\n%d of %d collected\nJump to play again" % [collected, total]
 	message_label.show()
 	await get_tree().create_timer(restart_delay).timeout
