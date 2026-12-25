@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="First Platformer"
+config/name="dac"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [physics]

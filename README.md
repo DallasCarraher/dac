@@ -1,6 +1,6 @@
-# First Platformer
+# dac
 
-A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4. Working title.
+A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 
 ## Getting started
 

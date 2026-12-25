@@ -1,4 +1,4 @@
-# First Platformer: instructions for AI assistants
+# dac: instructions for AI assistants
 
 This is the owner's first game: a 3D platformer inspired by Rayman 2 and Jak and Daxter, built in
 Godot 4 with GDScript. The owner is an experienced web engineer who is new to game development.
