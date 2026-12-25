@@ -17,6 +17,8 @@ extends CharacterBody3D
 @export var second_jump_height: float = 2.75
 ## Height in meters of a third jump made soon after landing the second. The next one starts over.
 @export var third_jump_height: float = 4.0
+## Run speed in meters per second needed for the third jump. Slower than this, the chain starts over.
+@export var third_jump_min_speed: float = 4.0
 ## How long after landing a jump still continues the chain, in seconds. 0 turns chaining off.
 @export var jump_chain_time: float = 0.2
 ## Downward acceleration in meters per second squared. Real gravity is 9.8, which feels floaty.
@@ -55,6 +57,8 @@ func _physics_process(delta: float) -> void:
 		# Use up both grace periods, so one press can't jump twice and a second can't jump in mid-air.
 		coyote_left = 0.0
 		jump_buffer_left = 0.0
+		if jumps_chained == 2 and Vector2(velocity.x, velocity.z).length() < third_jump_min_speed:
+			jumps_chained = 0
 		var heights: Array[float] = [jump_height, second_jump_height, third_jump_height]
 		# The launch speed that gravity cancels out exactly at the wanted height.
 		velocity.y = sqrt(2.0 * gravity * heights[jumps_chained])
