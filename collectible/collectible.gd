@@ -18,4 +18,9 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body is Player:
 		collected.emit()
+		# Removing it now would cut off its sound, so hide it and wait for the sound to end.
+		hide()
+		set_deferred("monitoring", false)
+		$CollectSound.play()
+		await $CollectSound.finished
 		queue_free()

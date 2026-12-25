@@ -29,6 +29,10 @@ extends CharacterBody3D
 @export var coyote_time: float = 0.1
 ## How long before landing a jump press still counts, in seconds. 0 turns it off.
 @export var jump_buffer_time: float = 0.1
+## How much higher each chained jump sounds than the one before. 0 makes them all sound the same.
+@export var jump_chain_pitch: float = 0.15
+## Landings slower than this are silent, in meters per second, so tiny drops don't tap.
+@export var land_sound_min_speed: float = 3.0
 
 var coyote_left: float = 0.0
 var jump_buffer_left: float = 0.0
@@ -74,6 +78,8 @@ func _physics_process(delta: float) -> void:
 		var heights: Array[float] = [jump_height, second_jump_height, third_jump_height]
 		# The launch speed that gravity cancels out exactly at the wanted height.
 		velocity.y = sqrt(2.0 * gravity * heights[jumps_chained])
+		$JumpSound.pitch_scale = 1.0 + jump_chain_pitch * jumps_chained
+		$JumpSound.play()
 		jumps_chained = (jumps_chained + 1) % heights.size()
 		# Only drains on the ground, so it measures the time since landing.
 		jump_chain_left = jump_chain_time
@@ -93,7 +99,12 @@ func _physics_process(delta: float) -> void:
 	velocity.x = run.x
 	velocity.z = run.y
 
+	# Moving onto the floor clears both of these, so read them first.
+	var was_airborne: bool = not is_on_floor()
+	var fall_speed: float = -velocity.y
 	move_and_slide()
+	if was_airborne and is_on_floor() and fall_speed >= land_sound_min_speed:
+		$LandSound.play()
 
 
 func respawn() -> void:

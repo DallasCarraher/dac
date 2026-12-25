@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cruhqmop5etbt"]
 
 [ext_resource type="Script" path="res://collectible/collectible.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://collectible/collect.ogg" id="collectsound"]
 
 [sub_resource type="StandardMaterial3D" id="Material_main"]
 albedo_color = Color(1, 0.8, 0.1, 1)
@@ -15,6 +16,11 @@ size = Vector3(0.5, 0.5, 0.2)
 [sub_resource type="SphereShape3D" id="Shape_main"]
 radius = 0.6
 
+[sub_resource type="AudioStreamRandomizer" id="Randomizer_collectsound"]
+random_pitch = 1.05
+streams_count = 1
+stream_0/stream = ExtResource("collectsound")
+
 [node name="Collectible" type="Area3D" unique_id=948853657]
 script = ExtResource("1_script")
 
@@ -23,3 +29,7 @@ mesh = SubResource("Mesh_main")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=133688023]
 shape = SubResource("Shape_main")
+
+[node name="CollectSound" type="AudioStreamPlayer" parent="." unique_id=1822946071]
+stream = SubResource("Randomizer_collectsound")
+volume_db = -4.0
