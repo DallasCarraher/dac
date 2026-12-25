@@ -13,6 +13,12 @@ extends CharacterBody3D
 @export var air_deceleration: float = 10.0
 ## Height in meters of a jump with the button held all the way up.
 @export var jump_height: float = 2.0
+## Height in meters of a second jump made soon after landing the first.
+@export var second_jump_height: float = 2.75
+## Height in meters of a third jump made soon after landing the second. The next one starts over.
+@export var third_jump_height: float = 4.0
+## How long after landing a jump still continues the chain, in seconds. 0 turns chaining off.
+@export var jump_chain_time: float = 0.2
 ## Downward acceleration in meters per second squared. Real gravity is 9.8, which feels floaty.
 @export var gravity: float = 25.0
 ## Gravity while still rising after the jump button is released. Higher makes a tap jump lower.
@@ -24,11 +30,16 @@ extends CharacterBody3D
 
 var coyote_left: float = 0.0
 var jump_buffer_left: float = 0.0
+var jump_chain_left: float = 0.0
+var jumps_chained: int = 0
 
 
 func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		coyote_left = coyote_time
+		jump_chain_left -= delta
+		if jump_chain_left <= 0.0:
+			jumps_chained = 0
 	else:
 		coyote_left -= delta
 		var cut_jump: bool = velocity.y > 0.0 and not Input.is_action_pressed("jump")
@@ -44,8 +55,12 @@ func _physics_process(delta: float) -> void:
 		# Use up both grace periods, so one press can't jump twice and a second can't jump in mid-air.
 		coyote_left = 0.0
 		jump_buffer_left = 0.0
-		# The launch speed that gravity cancels out exactly at jump_height.
-		velocity.y = sqrt(2.0 * gravity * jump_height)
+		var heights: Array[float] = [jump_height, second_jump_height, third_jump_height]
+		# The launch speed that gravity cancels out exactly at the wanted height.
+		velocity.y = sqrt(2.0 * gravity * heights[jumps_chained])
+		jumps_chained = (jumps_chained + 1) % heights.size()
+		# Only drains on the ground, so it measures the time since landing.
+		jump_chain_left = jump_chain_time
 
 	# The camera always looks along -Z, so stick up (negative y) is away from the camera.
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
