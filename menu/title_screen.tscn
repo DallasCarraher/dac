@@ -120,3 +120,4 @@ text = "Quit"
 stream = ExtResource("music")
 volume_db = -9.0
 autoplay = true
+bus = &"Music"

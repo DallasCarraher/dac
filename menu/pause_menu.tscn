@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://menu/pause_menu.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
+[ext_resource type="AudioStream" path="res://collectible/collect.ogg" id="3_sample"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -47,3 +48,40 @@ text = "Restart level"
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 text = "Title screen"
+
+[node name="Music" type="HBoxContainer" parent="Buttons"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Buttons/Music"]
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+text = "Music"
+
+[node name="Slider" type="HSlider" parent="Buttons/Music"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+
+[node name="Effects" type="HBoxContainer" parent="Buttons"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Buttons/Effects"]
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+text = "Effects"
+
+[node name="Slider" type="HSlider" parent="Buttons/Effects"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+
+[node name="EffectsSample" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_sample")
+volume_db = -4.0
+bus = &"Effects"

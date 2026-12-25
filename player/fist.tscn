@@ -24,3 +24,4 @@ shape = SubResource("Shape_fist")
 [node name="ThrowSound" type="AudioStreamPlayer" parent="." unique_id=1519096959]
 stream = SubResource("AudioStreamRandomizer_nsiy3")
 volume_db = 4.0
+bus = &"Effects"

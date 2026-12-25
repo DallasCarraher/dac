@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Freezes the game and shows Resume, Restart and Title screen. Its process mode is Always, so it keeps working while paused.
+## Freezes the game and shows Resume, Restart, Title screen and the volume sliders. Its process mode is Always, so it keeps working while paused.
 
 @onready var resume_button: Button = $Buttons/Resume
 
@@ -9,6 +9,23 @@ func _ready() -> void:
 	resume_button.pressed.connect(set_paused.bind(false))
 	$Buttons/Restart.pressed.connect(_on_restart_pressed)
 	$Buttons/TitleScreen.pressed.connect(_on_title_screen_pressed)
+	for bus: String in VolumeSettings.BUSES:
+		var row: HBoxContainer = get_node("Buttons/" + bus)
+		var slider: HSlider = row.get_node("Slider")
+		slider.value = VolumeSettings.get_volume(bus)
+		slider.value_changed.connect(VolumeSettings.set_volume.bind(bus))
+		# A focused slider only turns slightly brighter, so outline its row the way buttons are outlined.
+		row.draw.connect(_draw_focus.bind(row, slider))
+		slider.focus_entered.connect(row.queue_redraw)
+		slider.focus_exited.connect(row.queue_redraw)
+	# The game's own effects are paused with it, so play one from the menu to hear the new volume.
+	$Buttons/Effects/Slider.value_changed.connect(func(_volume: float) -> void: $EffectsSample.play())
+
+
+func _draw_focus(row: HBoxContainer, slider: HSlider) -> void:
+	if slider.has_focus():
+		var outline: Rect2 = Rect2(Vector2.ZERO, row.size).grow_individual(8.0, 0.0, 8.0, 0.0)
+		row.draw_style_box(row.get_theme_stylebox("focus", "Button"), outline)
 
 
 func _unhandled_input(event: InputEvent) -> void:

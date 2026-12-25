@@ -33,3 +33,4 @@ shape = SubResource("Shape_main")
 [node name="ReachedSound" type="AudioStreamPlayer" parent="." unique_id=1130467282]
 stream = ExtResource("reachedsound")
 volume_db = -6.0
+bus = &"Effects"

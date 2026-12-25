@@ -33,3 +33,4 @@ shape = SubResource("Shape_main")
 [node name="CollectSound" type="AudioStreamPlayer" parent="." unique_id=1822946071]
 stream = SubResource("Randomizer_collectsound")
 volume_db = -4.0
+bus = &"Effects"

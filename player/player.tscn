@@ -53,11 +53,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
 [node name="JumpSound" type="AudioStreamPlayer" parent="." unique_id=1390022417]
 stream = SubResource("Randomizer_jumpsound")
 volume_db = -8.0
+bus = &"Effects"
 
 [node name="LandSound" type="AudioStreamPlayer" parent="." unique_id=610475523]
 stream = SubResource("Randomizer_landsound")
 volume_db = -12.0
+bus = &"Effects"
 
 [node name="DeathSound" type="AudioStreamPlayer" parent="." unique_id=1720934415]
 stream = SubResource("Randomizer_deathsound")
 volume_db = -9.0
+bus = &"Effects"
