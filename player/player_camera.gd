@@ -43,8 +43,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		# This click only takes the mouse back; it must not also throw the fist.
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 # Runs on physics ticks, right after the player moves, so the two never drift apart and jitter.
