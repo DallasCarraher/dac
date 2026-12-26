@@ -1,6 +1,6 @@
 class_name Enemy
 extends Area3D
-## Patrols from side to side. Touching it sends the player back; the fist defeats it.
+## Patrols from side to side. Touching it sends the player back; the energy ball defeats it.
 
 ## How far it walks to each side of where it is placed, in meters.
 @export var patrol_distance: float = 2.5

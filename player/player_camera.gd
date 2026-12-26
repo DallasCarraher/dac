@@ -41,7 +41,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		turn(event.screen_relative * mouse_sensitivity)
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		# This click only takes the mouse back; it must not also throw the fist.
+		# This click only takes the mouse back; it must not also throw the energy ball.
 		get_viewport().set_input_as_handled()
 
 

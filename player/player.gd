@@ -54,7 +54,7 @@ signal landed(fall_speed: float)
 ## Landings slower than this are silent, in meters per second, so tiny drops don't tap.
 @export var land_sound_min_speed: float = 3.0
 
-# Where the fist's cloth pulls on the player, in meters above the feet.
+# Where the energy tether pulls on the player, in meters above the feet.
 const GRIP_HEIGHT: float = 1.2
 
 var coyote_left: float = 0.0
@@ -62,16 +62,16 @@ var jump_buffer_left: float = 0.0
 var jump_chain_left: float = 0.0
 var jumps_chained: int = 0
 var gliding: bool = false
-var rope_length: float = 0.0
+var tether_length: float = 0.0
 # True from jumping off a ring until landing, so letting go of the button doesn't cut the leap short like a jump.
 var flung: bool = false
 # Sideways velocity gained from a moving platform or a swing, on top of running. Kept until landing.
 var carried: Vector2 = Vector2.ZERO
-# Level direction the player last moved in. The fist flies this way.
+# Level direction the player last moved in. The energy ball flies this way.
 var facing: Vector3 = Vector3.FORWARD
 
 @onready var camera_arm: Node3D = $CameraArm
-@onready var fist: Fist = $Fist
+@onready var energy_ball: EnergyBall = $EnergyBall
 @onready var character: Character = $Character
 # Starts at the player's place in the level. Checkpoints move it.
 @onready var respawn_position: Vector3 = global_position
@@ -79,11 +79,11 @@ var facing: Vector3 = Vector3.FORWARD
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("attack"):
-		fist.throw()
+		energy_ball.throw()
 
 
 func _physics_process(delta: float) -> void:
-	if fist.state == Fist.State.HOOKED:
+	if energy_ball.state == EnergyBall.State.HOOKED:
 		swing(delta)
 		return
 
@@ -171,9 +171,9 @@ func grip() -> Vector3:
 	return global_position + Vector3.UP * GRIP_HEIGHT
 
 
-## Called by the fist when it grabs a ring.
+## Called by the energy ball when it grabs a ring.
 func start_swing() -> void:
-	rope_length = maxf(grip().distance_to(fist.global_position), swing_length)
+	tether_length = maxf(grip().distance_to(energy_ball.global_position), swing_length)
 	gliding = false
 	carried = Vector2.ZERO
 	coyote_left = 0.0
@@ -181,7 +181,7 @@ func start_swing() -> void:
 	jumps_chained = 0
 
 
-## A pendulum: gravity and input push the player freely, then the rope pulls him back to its length.
+## A pendulum: gravity and input push the player freely, then the tether pulls him back to its length.
 func swing(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		jump_off_ring()
@@ -194,21 +194,21 @@ func swing(delta: float) -> void:
 		velocity += Vector3(input.x, 0.0, input.y) * swing_acceleration * delta
 	velocity = velocity.limit_length(swing_max_speed)
 
-	rope_length = move_toward(rope_length, swing_length, swing_reel_speed * delta)
-	var ring: Vector3 = fist.global_position
+	tether_length = move_toward(tether_length, swing_length, swing_reel_speed * delta)
+	var ring: Vector3 = energy_ball.global_position
 	var from_ring: Vector3 = grip() + velocity * delta - ring
-	if from_ring.length() <= rope_length:
+	if from_ring.length() <= tether_length:
 		move_and_slide()
 		return
 	var outward: Vector3 = from_ring.normalized()
-	velocity = (ring + outward * rope_length - grip()) / delta
+	velocity = (ring + outward * tether_length - grip()) / delta
 	move_and_slide()
 	# Keep only the speed around the ring. The pull toward it would otherwise carry on as speed of its own.
 	velocity = velocity.slide(outward)
 
 
 func jump_off_ring() -> void:
-	fist.let_go()
+	energy_ball.burst()
 	velocity.y += swing_jump_speed
 	flung = true
 	# Swinging is faster than running, so keep the extra speed, or steering would brake it away.
@@ -230,5 +230,5 @@ func respawn() -> void:
 	gliding = false
 	flung = false
 	camera_arm.snap_to_player()
-	fist.reset()
+	energy_ball.reset()
 	respawned.emit()

@@ -18,7 +18,7 @@ var time: float = 0.0
 
 
 func _ready() -> void:
-	# Take away the controls, so menu input doesn't also run, jump, punch or turn the camera.
+	# Take away the controls, so menu input doesn't also run, jump, throw or turn the camera.
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
 	player.camera_arm.process_mode = Node.PROCESS_MODE_DISABLED

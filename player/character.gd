@@ -69,15 +69,12 @@ func _physics_process(delta: float) -> void:
 	var blend: float = 1.0 - exp(-delta / pose_lag)
 	var facing_angle: float = atan2(-player.facing.x, -player.facing.z)
 	rotation.y = lerp_angle(rotation.y, facing_angle, 1.0 - exp(-delta / turn_lag))
-	# The thrown fist is his right hand, so the arm has none until it comes back.
-	var fist_away: bool = player.fist.state != Fist.State.HELD
-	right_hand.visible = not fist_away
-
-	var swinging: bool = player.fist.state == Fist.State.HOOKED
-	# Tilt around the point the cloth pulls on, so the body stays in line with it.
+	var swinging: bool = player.energy_ball.state == EnergyBall.State.HOOKED
+	var throwing: bool = player.energy_ball.state != EnergyBall.State.READY and not swinging
+	# Tilt around the point the tether pulls on, so the body stays in line with it.
 	var pull: Vector3 = Vector3.UP
 	if swinging:
-		pull = player.grip().direction_to(player.fist.global_position).rotated(Vector3.UP, -rotation.y)
+		pull = player.grip().direction_to(player.energy_ball.global_position).rotated(Vector3.UP, -rotation.y)
 		flip_left = 0.0
 		roll_left = 0.0
 	rotation.x = lerp_angle(rotation.x, atan2(pull.z, pull.y), blend)
@@ -108,7 +105,7 @@ func _physics_process(delta: float) -> void:
 		pose_glide(blend)
 	else:
 		pose_air(blend)
-	if fist_away and not swinging and roll_left <= 0.0:
+	if throwing and roll_left <= 0.0:
 		pose_arm(right_arm, 95.0, 5.0, 0.0, blend)
 		turn_joint(torso, Vector3(torso.rotation_degrees.x, 25.0, 0.0), blend)
 

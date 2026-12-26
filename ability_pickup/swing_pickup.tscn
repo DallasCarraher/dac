@@ -22,4 +22,4 @@ mesh = SubResource("Mesh_ring")
 
 [node name="Hint" parent="HUD"]
 text = "You can swing from rings!
-Throw your fist at a ring, then jump to let go"
+Throw energy at a ring, then jump to let go"

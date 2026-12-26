@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="Script" uid="uid://detejnchhq6ew" path="res://player/player_camera.gd" id="2_camera"]
-[ext_resource type="PackedScene" path="res://player/fist.tscn" id="3_fist"]
+[ext_resource type="PackedScene" path="res://player/energy_ball.tscn" id="3_ball"]
 [ext_resource type="PackedScene" path="res://player/character.tscn" id="4_character"]
 [ext_resource type="AudioStream" path="res://player/player_land.ogg" id="landsound"]
 [ext_resource type="AudioStream" path="res://player/player_jump.ogg" id="jumpsound"]
@@ -46,7 +46,7 @@ script = ExtResource("2_camera")
 [node name="Camera" type="Camera3D" parent="CameraArm" unique_id=2133231771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
 
-[node name="Fist" parent="." unique_id=1184206337 instance=ExtResource("3_fist")]
+[node name="EnergyBall" parent="." unique_id=1184206337 instance=ExtResource("3_ball")]
 
 [node name="Character" parent="." instance=ExtResource("4_character")]
 
