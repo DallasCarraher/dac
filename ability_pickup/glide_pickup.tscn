@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://ck5hfkho7hm1h"]
+
+[ext_resource type="PackedScene" path="res://ability_pickup/ability_pickup.tscn" id="1_base"]
+
+[sub_resource type="StandardMaterial3D" id="Material_main"]
+albedo_color = Color(0.95, 0.45, 0.1, 1)
+emission_enabled = true
+emission = Color(0.95, 0.45, 0.1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxMesh" id="Mesh_side"]
+material = SubResource("Material_main")
+size = Vector3(0.6, 0.06, 0.7)
+
+[node name="GlidePickup" instance=ExtResource("1_base")]
+ability = "glide"
+
+[node name="Left" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0.8192, -0.5736, 0, 0.5736, 0.8192, 0, 0, 0, 1, -0.24, 0, 0)
+mesh = SubResource("Mesh_side")
+
+[node name="Right" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0.8192, 0.5736, 0, -0.5736, 0.8192, 0, 0, 0, 1, 0.24, 0, 0)
+mesh = SubResource("Mesh_side")
+
+[node name="Hint" parent="HUD"]
+text = "You can glide!
+Jump, then press jump again in the air and hold it"

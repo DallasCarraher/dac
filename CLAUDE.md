@@ -43,7 +43,8 @@ tutors and does not write solutions. Here, write the code.
 - Separate linear levels, like Rayman 2. No open world or level streaming.
 - Backtracking works like Rayman 2: an ability found in one level lets the player return to an
   earlier level for collectibles they could see but not reach. Never require going back to finish.
-- Build one complete loop (two levels, one ability) and make it fun before adding more of either.
+- Two levels and two abilities (glide and ring swing) are enough for now. Make them fun before adding
+  more of either.
 - Gameplay before art. Use primitives and free placeholder assets (Kenney, Quaternius, Mixamo)
   until a level is fun to play.
 - Push back on features that don't serve finishing this short, polished game.

@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://v5rolwb0ww1w"]
+
+[ext_resource type="PackedScene" path="res://ability_pickup/ability_pickup.tscn" id="1_base"]
+
+[sub_resource type="StandardMaterial3D" id="Material_main"]
+albedo_color = Color(0.95, 0.45, 0.1, 1)
+emission_enabled = true
+emission = Color(0.95, 0.45, 0.1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="TorusMesh" id="Mesh_ring"]
+material = SubResource("Material_main")
+inner_radius = 0.28
+outer_radius = 0.42
+
+[node name="SwingPickup" instance=ExtResource("1_base")]
+ability = "swing"
+
+[node name="Ring" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("Mesh_ring")
+
+[node name="Hint" parent="HUD"]
+text = "You can swing from rings!
+Throw your fist at a ring, then jump to let go"

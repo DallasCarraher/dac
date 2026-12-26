@@ -17,7 +17,8 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 4. Graybox one level: platforms, a collectible, a hazard, a checkpoint, a goal.
 5. One enemy and one way to deal with it.
 6. Art, starting with free placeholders.
-7. Unlockable abilities that open up collectibles in earlier levels, starting with the glide.
+7. Unlockable abilities that open up collectibles in earlier levels, so far a glide
+   and a ring swing.
 8. A short story that ties the levels and abilities together.
 9. Menu, sound, an ending, and a release on itch.io.
 10. Replace the placeholder music with original tracks by Dallas.

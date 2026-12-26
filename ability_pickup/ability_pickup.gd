@@ -1,8 +1,9 @@
 extends Area3D
 ## Unlocks an ability for good, then shows how to use it. It is gone once the player has the ability.
+## Each ability has its own scene that inherits this one and adds the shape and the instructions.
 
 ## Name the ability is saved under. The player's script checks for the same name.
-@export var ability: String = "glide"
+@export var ability: String
 ## Degrees it turns per second.
 @export var spin_speed: float = 90.0
 ## How long the instructions stay on screen, in seconds.

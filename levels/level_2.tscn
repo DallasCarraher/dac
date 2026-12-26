@@ -1,12 +1,13 @@
 [gd_scene format=3 uid="uid://c0dij2hkxa8bc"]
 
 [ext_resource type="PackedScene" path="res://levels/level.tscn" id="base"]
-[ext_resource type="PackedScene" path="res://ability_pickup/ability_pickup.tscn" id="ability_pickup"]
+[ext_resource type="PackedScene" path="res://ability_pickup/glide_pickup.tscn" id="glide_pickup"]
 [ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
 [ext_resource type="PackedScene" path="res://enemy/chaser.tscn" id="chaser"]
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
+[ext_resource type="PackedScene" path="res://swing_ring/swing_ring.tscn" id="swing_ring"]
 [ext_resource type="PackedScene" path="res://moving_platform/moving_platform.tscn" id="moving_platform"]
 
 [sub_resource type="StandardMaterial3D" id="Material_dark"]
@@ -156,8 +157,29 @@ material = SubResource("Material_dark")
 [node name="SummitCheckpoint" parent="." instance=ExtResource("checkpoint")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.6, -47)
 
-[node name="GlidePickup" parent="." instance=ExtResource("ability_pickup")]
+[node name="GlidePickup" parent="." instance=ExtResource("glide_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 10.6, -49.5)
+
+[node name="SwingRing1" parent="Platforms" instance=ExtResource("swing_ring")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15.5, 15.3, -38)
+
+[node name="SwingRing2" parent="Platforms" instance=ExtResource("swing_ring")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 23.5, 17, -38)
+
+[node name="SwingPeak" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 3.75, -38)
+use_collision = true
+size = Vector3(5, 17.5, 5)
+material = SubResource("Material_bonus")
+
+[node name="Collectible16" parent="Collectibles" instance=ExtResource("collectible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 13.3, -38)
+
+[node name="Collectible17" parent="Collectibles" instance=ExtResource("collectible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 13.3, -38)
+
+[node name="Collectible18" parent="Collectibles" instance=ExtResource("collectible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 13.3, -38)
 
 [node name="Goal" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8, -67)

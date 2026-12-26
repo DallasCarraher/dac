@@ -73,7 +73,19 @@ func _physics_process(delta: float) -> void:
 	var fist_away: bool = player.fist.state != Fist.State.HELD
 	right_hand.visible = not fist_away
 
-	var on_floor: bool = player.is_on_floor()
+	var swinging: bool = player.fist.state == Fist.State.HOOKED
+	# Tilt around the point the cloth pulls on, so the body stays in line with it.
+	var pull: Vector3 = Vector3.UP
+	if swinging:
+		pull = player.grip().direction_to(player.fist.global_position).rotated(Vector3.UP, -rotation.y)
+		flip_left = 0.0
+		roll_left = 0.0
+	rotation.x = lerp_angle(rotation.x, atan2(pull.z, pull.y), blend)
+	rotation.z = lerp_angle(rotation.z, -atan2(pull.x, pull.y), blend)
+	var grip: Vector3 = Vector3.UP * Player.GRIP_HEIGHT
+	position = grip - basis * grip
+
+	var on_floor: bool = player.is_on_floor() and not swinging
 	if on_floor:
 		flip_left = 0.0
 		if not was_on_floor:
@@ -88,13 +100,15 @@ func _physics_process(delta: float) -> void:
 		pose_ball(blend)
 	elif flip_left > 0.0:
 		pose_tuck(blend)
+	elif swinging:
+		pose_swing(blend)
 	elif on_floor:
 		pose_ground(delta, blend)
 	elif player.gliding:
 		pose_glide(blend)
 	else:
 		pose_air(blend)
-	if fist_away and roll_left <= 0.0:
+	if fist_away and not swinging and roll_left <= 0.0:
 		pose_arm(right_arm, 95.0, 5.0, 0.0, blend)
 		turn_joint(torso, Vector3(torso.rotation_degrees.x, 25.0, 0.0), blend)
 
@@ -176,6 +190,17 @@ func pose_glide(blend: float) -> void:
 		pose_arm(arm, 0.0, 142.0, 0.0, blend)
 	turn_joint(torso, Vector3(-10.0 * run, 0.0, 0.0), blend)
 	turn_joint(head, Vector3(8.0 * run, 0.0, 0.0), blend)
+
+
+## Hangs from the right arm, with the legs swept ahead or behind by the swing.
+func pose_swing(blend: float) -> void:
+	var forward: float = clampf(player.velocity.dot(player.facing) / player.swing_max_speed, -1.0, 1.0)
+	pose_leg(left_leg, 15.0 + 45.0 * forward, 35.0 - 20.0 * forward, blend)
+	pose_leg(right_leg, 5.0 + 30.0 * forward, 45.0 - 20.0 * forward, blend)
+	pose_arm(right_arm, 175.0, 0.0, 0.0, blend)
+	pose_arm(left_arm, -35.0 * forward, 50.0, 25.0, blend)
+	turn_joint(torso, Vector3(8.0 * forward, 0.0, 0.0), blend)
+	turn_joint(head, Vector3(10.0, 0.0, 0.0), blend)
 
 
 func pose_tuck(blend: float) -> void:
