@@ -1,5 +1,5 @@
 extends Node3D
-## Counts collectibles and ends the level at the goal. Levels inherit level.tscn, which holds what they all share.
+## Counts and saves collectibles, and ends the level at the goal. Levels inherit level.tscn, which holds what they all share.
 
 ## Scene that jump loads after finishing: the next level, or the title screen after the last one.
 @export_file("*.tscn") var next_scene: String
@@ -13,6 +13,8 @@ var total: int = 0
 var finished: bool = false
 var can_continue: bool = false
 
+# The name this level is saved under, such as "level_1".
+@onready var level_name: String = scene_file_path.get_file().get_basename()
 @onready var player: Player = $Player
 @onready var goal: Goal = $Goal
 @onready var count_label: Label = $HUD/Count
@@ -20,9 +22,15 @@ var can_continue: bool = false
 
 
 func _ready() -> void:
+	var found: PackedStringArray = Progress.get_collected(level_name)
 	for collectible: Collectible in $Collectibles.get_children():
 		total += 1
-		collectible.collected.connect(_on_collected)
+		if collectible.name in found:
+			collected += 1
+			collectible.queue_free()
+		else:
+			collectible.collected.connect(_on_collected.bind(collectible.name))
+	Progress.enter_level(level_name, total)
 	goal.reached.connect(_on_goal_reached)
 	update_count()
 
@@ -36,7 +44,9 @@ func update_count() -> void:
 	count_label.text = "%d / %d" % [collected, total]
 
 
-func _on_collected() -> void:
+func _on_collected(collectible: String) -> void:
+	# Saved right away, so dying or leaving the level never loses one.
+	Progress.add_collected(level_name, collectible)
 	collected += 1
 	update_count()
 

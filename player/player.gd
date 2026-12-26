@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 		jumps_chained = (jumps_chained + 1) % heights.size()
 		# Only drains on the ground, so it measures the time since landing.
 		jump_chain_left = jump_chain_time
-	elif jump_pressed:
+	elif jump_pressed and Progress.has_ability("glide"):
 		# Close to the floor the press is an early jump instead. Gliding would delay that landing past the buffer.
 		var reach: float = maxf((-velocity.y + gravity * jump_buffer_time / 2.0) * jump_buffer_time, 0.0)
 		gliding = not test_move(global_transform, Vector3.DOWN * reach)

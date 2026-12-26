@@ -31,6 +31,9 @@ tutors and does not write solutions. Here, write the code.
   events, and calls `quit()`. Keep it to 5 to 10 seconds that exercise only what changed. Draw the
   held keys, the value that changed (such as speed), and `OS.get_cmdline_user_args()[0]`, which is
   `BEFORE` or `AFTER`, on screen.
+- Don't name the `Player` type or an autoload such as `Progress` in that script. It compiles before
+  autoloads exist, so use `CharacterBody3D` and `root.get_node("Progress")`. It also shares the
+  player's real save file, so set up the progress it needs and call `erase()` at the end.
 - Check frames from both videos before replying. If the difference is not visible, change the input
   script and record again.
 - If there is no before to play, such as a new level, show only the after video and say so.
@@ -38,9 +41,12 @@ tutors and does not write solutions. Here, write the code.
 ## Scope
 
 - Separate linear levels, like Rayman 2. No open world or level streaming.
+- Backtracking works like Rayman 2: an ability found in one level lets the player return to an
+  earlier level for collectibles they could see but not reach. Never require going back to finish.
+- Build one complete loop (two levels, one ability) and make it fun before adding more of either.
 - Gameplay before art. Use primitives and free placeholder assets (Kenney, Quaternius, Mixamo)
   until a level is fun to play.
-- Push back on features that don't serve finishing one short, polished level.
+- Push back on features that don't serve finishing this short, polished game.
 
 ## Project conventions
 

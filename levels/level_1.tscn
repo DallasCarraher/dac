@@ -131,5 +131,32 @@ patrol_distance = 2.0
 [node name="Checkpoint" parent="." unique_id=1572156076 instance=ExtResource("checkpoint")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2, -42.5)
 
+[node name="LookoutStep" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 3.0, -28.0)
+use_collision = true
+size = Vector3(3, 1.0, 3.0)
+material = SubResource("Material_light")
+
+[node name="Lookout" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 4.5, -33.0)
+use_collision = true
+size = Vector3(3, 1, 3.0)
+material = SubResource("Material_dark")
+
+[node name="GlideIsland" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 3.5, -45.0)
+use_collision = true
+size = Vector3(5, 1, 5.0)
+material = SubResource("Material_bonus")
+
+[node name="Collectible13" parent="Collectibles" instance=ExtResource("collectible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 4.8, -43.5)
+
+[node name="Collectible14" parent="Collectibles" instance=ExtResource("collectible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 4.8, -45)
+
+[node name="Collectible15" parent="Collectibles" instance=ExtResource("collectible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 4.8, -46.5)
+
 [node name="Goal" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 3.5, -79.5)

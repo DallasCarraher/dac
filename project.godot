@@ -16,6 +16,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
 
+Progress="*res://progress/progress.gd"
 VolumeSettings="*res://menu/volume_settings.gd"
 
 [input]

@@ -91,9 +91,9 @@ fov = 55.0
 
 [node name="Title" type="Label" parent="Menu"]
 offset_left = 96.0
-offset_top = 96.0
+offset_top = 64.0
 offset_right = 616.0
-offset_bottom = 296.0
+offset_bottom = 264.0
 theme_override_font_sizes/font_size = 144
 theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
 theme_override_constants/outline_size = 24
@@ -101,20 +101,36 @@ text = "dac"
 
 [node name="Buttons" type="VBoxContainer" parent="Menu"]
 offset_left = 96.0
-offset_top = 330.0
-offset_right = 416.0
-offset_bottom = 602.0
+offset_top = 272.0
+offset_right = 456.0
+offset_bottom = 624.0
 theme = ExtResource("2_theme")
 theme_override_constants/separation = 16
 
-[node name="Play" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(320, 64)
+[node name="Level1" type="Button" parent="Menu/Buttons"]
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Play"
 
-[node name="Quit" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(320, 64)
+[node name="Level2" type="Button" parent="Menu/Buttons"]
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
+text = "Level 2"
+
+[node name="Row" type="HBoxContainer" parent="Menu/Buttons"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="NewGame" type="Button" parent="Menu/Buttons/Row"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New game"
+
+[node name="Quit" type="Button" parent="Menu/Buttons/Row"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Quit"
 
 [node name="VolumeSliders" parent="Menu/Buttons" instance=ExtResource("5_volume")]

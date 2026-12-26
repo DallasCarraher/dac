@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c0dij2hkxa8bc"]
 
 [ext_resource type="PackedScene" path="res://levels/level.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://ability_pickup/ability_pickup.tscn" id="ability_pickup"]
 [ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
@@ -146,5 +147,17 @@ patrol_distance = 3.0
 [node name="Checkpoint" parent="." instance=ExtResource("checkpoint")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.75, 5, -18.25)
 
+[node name="GoalPeak" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.0, 1.5, -66.5)
+use_collision = true
+size = Vector3(8, 13, 7)
+material = SubResource("Material_dark")
+
+[node name="SummitCheckpoint" parent="." instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.6, -47)
+
+[node name="GlidePickup" parent="." instance=ExtResource("ability_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 10.6, -49.5)
+
 [node name="Goal" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.6, -50.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8, -67)
