@@ -1,23 +1,11 @@
 [gd_scene format=3 uid="uid://ck42t4vnv5bs6"]
 
-[ext_resource type="AudioStream" path="res://levels/level_music.ogg" id="music"]
+[ext_resource type="PackedScene" path="res://levels/level.tscn" id="base"]
 [ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
 [ext_resource type="PackedScene" path="res://enemy/chaser.tscn" id="chaser"]
-[ext_resource type="PackedScene" path="res://goal/goal.tscn" id="goal"]
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
-[ext_resource type="Script" path="res://hazard/hazard.gd" id="hazard_script"]
-[ext_resource type="Script" path="res://levels/level.gd" id="level"]
-[ext_resource type="PackedScene" path="res://menu/pause_menu.tscn" id="pause_menu"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="player"]
-
-[sub_resource type="Environment" id="Environment_level"]
-background_mode = 1
-background_color = Color(0.55, 0.65, 0.75, 1)
-ambient_light_source = 2
-ambient_light_color = Color(1, 1, 1, 1)
-ambient_light_energy = 0.4
 
 [sub_resource type="StandardMaterial3D" id="Material_dark"]
 albedo_color = Color(0.4, 0.4, 0.4, 1)
@@ -28,20 +16,8 @@ albedo_color = Color(0.6, 0.6, 0.6, 1)
 [sub_resource type="StandardMaterial3D" id="Material_bonus"]
 albedo_color = Color(0.8, 0.8, 0.8, 1)
 
-[sub_resource type="BoxShape3D" id="Shape_pit"]
-size = Vector3(200, 10, 300)
-
-[node name="Level1" type="Node3D" unique_id=893978540]
-script = ExtResource("level")
-
-[node name="Environment" type="WorldEnvironment" parent="." unique_id=238977736]
-environment = SubResource("Environment_level")
-
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1551987806]
-transform = Transform3D(0.81915206, -0.56486255, 0.09960053, 0, 0.17364822, 0.9848077, -0.57357645, -0.80670726, 0.1422443, 0, 0, 0)
-shadow_enabled = true
-
-[node name="Platforms" type="Node3D" parent="." unique_id=1562314329]
+[node name="Level1" unique_id=893978540 instance=ExtResource("base")]
+next_scene = "res://levels/level_2.tscn"
 
 [node name="Start" type="CSGBox3D" parent="Platforms" unique_id=466768978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -103,22 +79,11 @@ use_collision = true
 size = Vector3(4, 4.5, 6)
 material = SubResource("Material_bonus")
 
-[node name="Hazards" type="Node3D" parent="." unique_id=1178994020]
-
 [node name="Hazard1" parent="Hazards" unique_id=1772924544 instance=ExtResource("hazard")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2, -32)
 
 [node name="Hazard2" parent="Hazards" unique_id=748833816 instance=ExtResource("hazard")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2, -38)
-
-[node name="Pit" type="Area3D" parent="Hazards" unique_id=242234377]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, -40)
-script = ExtResource("hazard_script")
-
-[node name="Collision" type="CollisionShape3D" parent="Hazards/Pit" unique_id=380362358]
-shape = SubResource("Shape_pit")
-
-[node name="Collectibles" type="Node3D" parent="." unique_id=767442289]
 
 [node name="Collectible1" parent="Collectibles" unique_id=488209829 instance=ExtResource("collectible")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -3)
@@ -166,39 +131,5 @@ patrol_distance = 2.0
 [node name="Checkpoint" parent="." unique_id=1572156076 instance=ExtResource("checkpoint")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2, -42.5)
 
-[node name="Goal" parent="." unique_id=366317658 instance=ExtResource("goal")]
+[node name="Goal" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 3.5, -79.5)
-
-[node name="Player" parent="." unique_id=400472454 instance=ExtResource("player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 3)
-
-[node name="HUD" type="CanvasLayer" parent="." unique_id=2120971792]
-
-[node name="Count" type="Label" parent="HUD" unique_id=1032532377]
-offset_left = 24.0
-offset_top = 16.0
-offset_right = 224.0
-offset_bottom = 72.0
-theme_override_font_sizes/font_size = 40
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-
-[node name="Message" type="Label" parent="HUD" unique_id=925941404]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 60.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 56
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-horizontal_alignment = 1
-
-[node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
-
-[node name="Music" type="AudioStreamPlayer" parent="."]
-process_mode = 3
-stream = ExtResource("music")
-volume_db = -17.0
-autoplay = true
-bus = &"Music"

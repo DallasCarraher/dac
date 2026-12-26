@@ -1,14 +1,17 @@
 extends Node3D
+## Counts collectibles and ends the level at the goal. Levels inherit level.tscn, which holds what they all share.
 
-## Seconds after finishing before jump restarts the level, so a jump into the goal doesn't skip the message.
-@export var restart_delay: float = 1.0
+## Scene that jump loads after finishing: the next level, or the title screen after the last one.
+@export_file("*.tscn") var next_scene: String
+## Seconds after finishing before jump continues, so a jump into the goal doesn't skip the message.
+@export var continue_delay: float = 1.0
 ## How long the music takes to fade out at the goal, in seconds, to make room for the fanfare.
 @export var music_fade_time: float = 0.6
 
 var collected: int = 0
 var total: int = 0
 var finished: bool = false
-var can_restart: bool = false
+var can_continue: bool = false
 
 @onready var player: Player = $Player
 @onready var goal: Goal = $Goal
@@ -25,8 +28,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if can_restart and event.is_action_pressed("jump"):
-		get_tree().reload_current_scene()
+	if can_continue and event.is_action_pressed("jump"):
+		get_tree().change_scene_to_file(next_scene)
 
 
 func update_count() -> void:
@@ -48,8 +51,8 @@ func _on_goal_reached() -> void:
 	player.set_process_unhandled_input(false)
 	# Otherwise a chaser could still catch the player after the win.
 	get_tree().call_group("enemies", "set_physics_process", false)
-	message_label.text = "Level complete!\n%d of %d collected\nJump to play again" % [collected, total]
+	message_label.text = "Level complete!\n%d of %d collected\nJump to continue" % [collected, total]
 	message_label.show()
 	create_tween().tween_property($Music, "volume_linear", 0.0, music_fade_time)
-	await get_tree().create_timer(restart_delay).timeout
-	can_restart = true
+	await get_tree().create_timer(continue_delay).timeout
+	can_continue = true
