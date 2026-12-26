@@ -51,6 +51,7 @@ var was_on_floor: bool = true
 @onready var hips: Node3D = $Hips
 @onready var torso: Node3D = $Hips/Torso
 @onready var head: Node3D = $Hips/Torso/Head
+@onready var sail: Node3D = $Hips/Torso/Sail
 @onready var left_arm: Node3D = $Hips/Torso/LeftArm
 @onready var right_arm: Node3D = $Hips/Torso/RightArm
 @onready var left_leg: Node3D = $Hips/LeftLeg
@@ -89,11 +90,18 @@ func _physics_process(delta: float) -> void:
 		pose_tuck(blend)
 	elif on_floor:
 		pose_ground(delta, blend)
+	elif player.gliding:
+		pose_glide(blend)
 	else:
 		pose_air(blend)
 	if fist_away and roll_left <= 0.0:
 		pose_arm(right_arm, 95.0, 5.0, 0.0, blend)
 		turn_joint(torso, Vector3(torso.rotation_degrees.x, 25.0, 0.0), blend)
+
+	# A somersault finishes before the sail opens, so the sail never turns upside down.
+	var open: float = 1.0 if player.gliding and flip_left <= 0.0 and roll_left <= 0.0 else 0.0
+	sail.scale = Vector3.ONE * maxf(lerpf(sail.scale.x, open, blend), 0.01)
+	sail.visible = sail.scale.x > 0.05
 
 	# Forward somersault or roll. Both end on a full turn, which looks the same as no turn.
 	var turned: float = 0.0
@@ -157,6 +165,17 @@ func pose_air(blend: float) -> void:
 	pose_arm(right_arm, lerpf(10.0, 150.0, rise), lerpf(105.0, 15.0, rise), lerpf(20.0, 15.0, rise), blend)
 	turn_joint(torso, Vector3(lerpf(-12.0, -4.0, rise), 0.0, 0.0), blend)
 	turn_joint(head, Vector3(lerpf(-10.0, 12.0, rise), 0.0, 0.0), blend)
+
+
+## Hangs from the sail with both arms up and the legs dangling behind.
+func pose_glide(blend: float) -> void:
+	var run: float = run_amount()
+	pose_leg(left_leg, lerpf(12.0, -20.0, run), 30.0, blend)
+	pose_leg(right_leg, lerpf(2.0, -35.0, run), 40.0, blend)
+	for arm: Node3D in [left_arm, right_arm]:
+		pose_arm(arm, 0.0, 142.0, 0.0, blend)
+	turn_joint(torso, Vector3(-10.0 * run, 0.0, 0.0), blend)
+	turn_joint(head, Vector3(8.0 * run, 0.0, 0.0), blend)
 
 
 func pose_tuck(blend: float) -> void:

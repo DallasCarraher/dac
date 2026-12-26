@@ -35,6 +35,10 @@ signal landed(fall_speed: float)
 @export var coyote_time: float = 0.1
 ## How long before landing a jump press still counts, in seconds. 0 turns it off.
 @export var jump_buffer_time: float = 0.1
+## How fast the player sinks while gliding, in meters per second. Lower glides further.
+@export var glide_fall_speed: float = 2.0
+## How fast opening the glide slows a fall, in meters per second squared. Higher catches him more sharply.
+@export var glide_braking: float = 60.0
 ## How much higher each chained jump sounds than the one before. 0 makes them all sound the same.
 @export var jump_chain_pitch: float = 0.15
 ## Landings slower than this are silent, in meters per second, so tiny drops don't tap.
@@ -44,6 +48,7 @@ var coyote_left: float = 0.0
 var jump_buffer_left: float = 0.0
 var jump_chain_left: float = 0.0
 var jumps_chained: int = 0
+var gliding: bool = false
 # Sideways velocity of the moving platform the player last left. Kept until landing.
 var carried: Vector2 = Vector2.ZERO
 # Level direction the player last moved in. The fist flies this way.
@@ -70,6 +75,9 @@ func _physics_process(delta: float) -> void:
 		coyote_left -= delta
 		var cut_jump: bool = velocity.y > 0.0 and not Input.is_action_pressed("jump")
 		velocity.y -= (jump_release_gravity if cut_jump else gravity) * delta
+		if gliding and velocity.y < -glide_fall_speed:
+			# Cancel gravity too, so he sinks at a steady speed.
+			velocity.y = move_toward(velocity.y, -glide_fall_speed, (gravity + glide_braking) * delta)
 
 	var jump_pressed: bool = Input.is_action_just_pressed("jump")
 	if jump_pressed:
@@ -92,6 +100,12 @@ func _physics_process(delta: float) -> void:
 		jumps_chained = (jumps_chained + 1) % heights.size()
 		# Only drains on the ground, so it measures the time since landing.
 		jump_chain_left = jump_chain_time
+	elif jump_pressed:
+		# Close to the floor the press is an early jump instead. Gliding would delay that landing past the buffer.
+		var reach: float = maxf((-velocity.y + gravity * jump_buffer_time / 2.0) * jump_buffer_time, 0.0)
+		gliding = not test_move(global_transform, Vector3.DOWN * reach)
+	if is_on_floor() or not Input.is_action_pressed("jump"):
+		gliding = false
 
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	# Turn the input by the camera's heading, so forward always runs away from the camera.
@@ -134,6 +148,7 @@ func respawn() -> void:
 	coyote_left = 0.0
 	jump_buffer_left = 0.0
 	jumps_chained = 0
+	gliding = false
 	camera_arm.snap_to_player()
 	fist.reset()
 	respawned.emit()
