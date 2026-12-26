@@ -20,7 +20,6 @@ albedo_color = Color(0.6, 0.6, 0.6, 1)
 albedo_color = Color(0.8, 0.8, 0.8, 1)
 
 [node name="Level2" instance=ExtResource("base")]
-next_scene = "res://menu/title_screen.tscn"
 
 [node name="Start" type="CSGBox3D" parent="Platforms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, -2.5, 0.0)

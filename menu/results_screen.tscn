@@ -1,0 +1,145 @@
+[gd_scene format=3 uid="uid://w3152tcmpr72"]
+
+[ext_resource type="Script" path="res://menu/results_screen.gd" id="1_results"]
+[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="3_player"]
+[ext_resource type="AudioStream" path="res://menu/title_music.ogg" id="4_music"]
+[ext_resource type="AudioStream" path="res://collectible/collect.ogg" id="5_count"]
+
+[sub_resource type="Environment" id="Environment_results"]
+background_mode = 1
+background_color = Color(0.93, 0.68, 0.52, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.9, 0.85, 1)
+ambient_light_energy = 0.45
+fog_enabled = true
+fog_light_color = Color(0.93, 0.68, 0.52, 1)
+fog_density = 0.015
+
+[sub_resource type="StandardMaterial3D" id="Material_dark"]
+albedo_color = Color(0.4, 0.4, 0.4, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_light"]
+albedo_color = Color(0.6, 0.6, 0.6, 1)
+
+[node name="ResultsScreen" type="Node3D"]
+script = ExtResource("1_results")
+player_facing = Vector3(-0.45, 0, 1)
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_results")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, -0.32898992, 0.46984631, 0, 0.81915206, 0.57357645, -0.57357645, -0.46984631, 0.67101007, 0, 0, 0)
+light_color = Color(1, 0.86, 0.7, 1)
+shadow_enabled = true
+
+[node name="Platforms" type="Node3D" parent="."]
+
+[node name="Summit" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -4, -0.8)
+use_collision = true
+size = Vector3(4, 8, 4)
+material = SubResource("Material_light")
+
+[node name="Step1" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, -4.5, -8)
+use_collision = true
+size = Vector3(4, 6, 4)
+material = SubResource("Material_dark")
+
+[node name="Step2" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -6.5, -14)
+use_collision = true
+size = Vector3(5, 6, 5)
+material = SubResource("Material_light")
+
+[node name="Step3" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -8.5, -22)
+use_collision = true
+size = Vector3(6, 7, 6)
+material = SubResource("Material_dark")
+
+[node name="Step4" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -10, -30)
+use_collision = true
+size = Vector3(8, 8, 8)
+material = SubResource("Material_light")
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9848077, 0.1736482, 0, -0.1736482, 0.9848077, -1.1, 1.75, 3.9)
+current = true
+fov = 50.0
+
+[node name="Menu" type="CanvasLayer" parent="."]
+
+[node name="Title" type="Label" parent="Menu"]
+offset_left = 96.0
+offset_top = 72.0
+offset_right = 816.0
+offset_bottom = 192.0
+theme_override_font_sizes/font_size = 72
+theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
+theme_override_constants/outline_size = 20
+text = "Level 1 complete"
+
+[node name="Count" type="Label" parent="Menu"]
+offset_left = 96.0
+offset_top = 216.0
+offset_right = 716.0
+offset_bottom = 286.0
+theme_override_font_sizes/font_size = 52
+theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
+theme_override_constants/outline_size = 14
+text = "0 / 0 collected"
+
+[node name="Remaining" type="Label" parent="Menu"]
+offset_left = 96.0
+offset_top = 300.0
+offset_right = 716.0
+offset_bottom = 350.0
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
+theme_override_constants/outline_size = 10
+text = "5 left to find in level 1"
+
+[node name="WholeGame" type="Label" parent="Menu"]
+offset_left = 96.0
+offset_top = 356.0
+offset_right = 716.0
+offset_bottom = 406.0
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
+theme_override_constants/outline_size = 10
+text = "Whole game    0 / 0"
+
+[node name="Buttons" type="VBoxContainer" parent="Menu"]
+offset_left = 96.0
+offset_top = 440.0
+offset_right = 456.0
+offset_bottom = 584.0
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 16
+
+[node name="NextLevel" type="Button" parent="Menu/Buttons"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+text = "Next level"
+
+[node name="TitleScreen" type="Button" parent="Menu/Buttons"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+text = "Title screen"
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_music")
+volume_db = -9.0
+autoplay = true
+bus = &"Music"
+
+[node name="CountSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_count")
+volume_db = -8.0
+bus = &"Effects"

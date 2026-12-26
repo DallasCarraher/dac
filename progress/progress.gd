@@ -4,6 +4,8 @@ extends Node
 const PATH: String = "user://progress.cfg"
 
 var file: ConfigFile = ConfigFile.new()
+# The level played last, for the results screen. Not saved.
+var current_level: String = ""
 
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func unlock_ability(ability: String) -> void:
 
 ## Records that the player has reached a level, and how many collectibles it holds.
 func enter_level(level: String, total: int) -> void:
+	current_level = level
 	file.set_value(level, "total", total)
 	file.save(PATH)
 
