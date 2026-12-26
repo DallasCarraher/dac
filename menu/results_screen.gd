@@ -1,5 +1,5 @@
 extends MenuScene
-## Shown after every level: adds up what the player collected there, then what is left, and leads to the next level.
+## Shown after every level: adds up what the player collected there, then what is left, and leads to the next level or back for the rest.
 
 ## Seconds before the count starts, so the player has time to look at it.
 @export var count_delay: float = 0.6
@@ -15,6 +15,7 @@ extends MenuScene
 @onready var game_label: Label = $Menu/WholeGame
 @onready var buttons: Control = $Menu/Buttons
 @onready var next_button: Button = $Menu/Buttons/NextLevel
+@onready var again_button: Button = $Menu/Buttons/PlayAgain
 @onready var title_button: Button = $Menu/Buttons/TitleScreen
 
 
@@ -34,6 +35,8 @@ func _ready() -> void:
 		next_button.hide()
 	else:
 		next_button.pressed.connect(get_tree().change_scene_to_file.bind(levels[index + 1]))
+	again_button.visible = collected < total
+	again_button.pressed.connect(get_tree().change_scene_to_file.bind(levels[index]))
 	title_button.pressed.connect(get_tree().change_scene_to_file.bind("res://menu/title_screen.tscn"))
 	remaining_label.hide()
 	game_label.hide()
