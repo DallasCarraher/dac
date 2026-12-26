@@ -26,6 +26,12 @@ extends Node3D
 @export var roll_min_drop: float = 3.2
 ## How long the landing roll lasts, in seconds. 0 turns it off.
 @export var roll_time: float = 0.5
+## How high he hops when he celebrates, in meters.
+@export var cheer_height: float = 0.45
+## How long each of those hops lasts, crouch included, in seconds.
+@export var cheer_hop_time: float = 0.65
+## How long he holds the victory pose between pairs of hops, in seconds.
+@export var cheer_hold_time: float = 2.2
 ## How hard hair and cloth spring back into place. Higher makes them stiffer.
 @export var trail_stiffness: float = 220.0
 ## How much the air holds hair and cloth back as he moves. Higher makes them trail further.
@@ -46,6 +52,10 @@ var flip_left: float = 0.0
 var land_left: float = 0.0
 var roll_left: float = 0.0
 var was_on_floor: bool = true
+# Set by the results screen when a level is complete.
+var celebrating: bool = false
+var cheer_time: float = 0.0
+var cheer_lift: float = 0.0
 
 @onready var player: Player = get_parent()
 @onready var hips: Node3D = $Hips
@@ -99,6 +109,8 @@ func _physics_process(delta: float) -> void:
 		pose_tuck(blend)
 	elif swinging:
 		pose_swing(blend)
+	elif on_floor and celebrating:
+		pose_cheer(delta, blend)
 	elif on_floor:
 		pose_ground(delta, blend)
 	elif player.gliding:
@@ -138,6 +150,7 @@ func _physics_process(delta: float) -> void:
 		var hop: float = HIP_HEIGHT - 0.08 + run_bounce * absf(sin(stride))
 		height = maxf(height, lerpf(height, hop, run))
 		stretch = run_squash * (absf(sin(stride)) * 2.0 - 1.0) * run
+		height += cheer_lift
 	hips.position.y = lerpf(hips.position.y, height, blend)
 	hips.position.z = lerpf(hips.position.z, shift, blend)
 	# Thinner when taller and wider when shorter, so he looks springy instead of resized.
@@ -197,6 +210,39 @@ func pose_swing(blend: float) -> void:
 	pose_arm(right_arm, 175.0, 0.0, 0.0, blend)
 	pose_arm(left_arm, -35.0 * forward, 50.0, 25.0, blend)
 	turn_joint(torso, Vector3(8.0 * forward, 0.0, 0.0), blend)
+	turn_joint(head, Vector3(10.0, 0.0, 0.0), blend)
+
+
+## Two hops with both arms thrown up, then a raised fist, over and over.
+func pose_cheer(delta: float, blend: float) -> void:
+	cheer_time = fposmod(cheer_time + delta, cheer_hop_time * 2.0 + cheer_hold_time)
+	cheer_lift = 0.0
+	if cheer_time >= cheer_hop_time * 2.0:
+		var pump: float = sin((cheer_time - cheer_hop_time * 2.0) * 9.0)
+		pose_leg(left_leg, 6.0, 12.0, blend)
+		pose_leg(right_leg, -4.0, 6.0, blend)
+		pose_arm(right_arm, 168.0, 12.0, 12.0 + 12.0 * pump, blend)
+		pose_arm(left_arm, 5.0, 28.0, 100.0, blend)
+		turn_joint(torso, Vector3(5.0, 10.0, -4.0), blend)
+		turn_joint(head, Vector3(8.0, -8.0, 3.0), blend)
+		return
+	var hop: float = fposmod(cheer_time, cheer_hop_time) / cheer_hop_time
+	if hop < 0.3:
+		# Crouching first makes the hop look like effort instead of floating.
+		for leg: Node3D in [left_leg, right_leg]:
+			pose_leg(leg, 45.0, 85.0, blend)
+		for arm: Node3D in [left_arm, right_arm]:
+			pose_arm(arm, -40.0, 20.0, 30.0, blend)
+		turn_joint(torso, Vector3(-22.0, 0.0, 0.0), blend)
+		turn_joint(head, Vector3(12.0, 0.0, 0.0), blend)
+		return
+	var air: float = (hop - 0.3) / 0.7
+	cheer_lift = cheer_height * 4.0 * air * (1.0 - air)
+	pose_leg(left_leg, 35.0, 60.0, blend)
+	pose_leg(right_leg, -10.0, 45.0, blend)
+	for arm: Node3D in [left_arm, right_arm]:
+		pose_arm(arm, 165.0, 25.0, 10.0, blend)
+	turn_joint(torso, Vector3(6.0, 0.0, 0.0), blend)
 	turn_joint(head, Vector3(10.0, 0.0, 0.0), blend)
 
 

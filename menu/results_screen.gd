@@ -53,6 +53,7 @@ func _ready() -> void:
 	else:
 		remaining_label.text = "You found everything in level %d!" % (index + 1)
 	remaining_label.show()
+	character.celebrating = collected == total
 	await wait(line_delay)
 	# A level's total is only known once the player has been there.
 	if names.all(Progress.has_reached):
