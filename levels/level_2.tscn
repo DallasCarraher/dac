@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
 [ext_resource type="PackedScene" path="res://enemy/chaser.tscn" id="chaser"]
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
+[ext_resource type="PackedScene" path="res://moving_platform/moving_platform.tscn" id="moving_platform"]
 
 [sub_resource type="StandardMaterial3D" id="Material_dark"]
 albedo_color = Color(0.4, 0.4, 0.4, 1)
@@ -61,13 +62,11 @@ use_collision = true
 size = Vector3(3, 11.2, 3.0)
 material = SubResource("Material_dark")
 
-[node name="Stone2" type="CSGBox3D" parent="Platforms"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.2, -25.0)
-use_collision = true
-size = Vector3(3, 12.4, 3.0)
-material = SubResource("Material_light")
+[node name="MovingPlatform" parent="Platforms" instance=ExtResource("moving_platform")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 6.6, -25)
+travel = Vector3(3, 1.6, 0)
 
-[node name="Stone3" type="CSGBox3D" parent="Platforms"]
+[node name="Stone2" type="CSGBox3D" parent="Platforms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 1.8, -25.0)
 use_collision = true
 size = Vector3(3, 13.6, 3.0)

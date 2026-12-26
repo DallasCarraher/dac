@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://ciblwrg18lqx6"]
+
+[ext_resource type="Script" path="res://moving_platform/moving_platform.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Material_main"]
+albedo_color = Color(0.2, 0.65, 0.65, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_main"]
+material = SubResource("Material_main")
+size = Vector3(3, 0.5, 3)
+
+[sub_resource type="BoxShape3D" id="Shape_main"]
+size = Vector3(3, 0.5, 3)
+
+[node name="MovingPlatform" type="AnimatableBody3D"]
+script = ExtResource("1_script")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+mesh = SubResource("Mesh_main")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+shape = SubResource("Shape_main")

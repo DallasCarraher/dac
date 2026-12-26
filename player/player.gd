@@ -44,6 +44,8 @@ var coyote_left: float = 0.0
 var jump_buffer_left: float = 0.0
 var jump_chain_left: float = 0.0
 var jumps_chained: int = 0
+# Sideways velocity of the moving platform the player last left. Kept until landing.
+var carried: Vector2 = Vector2.ZERO
 # Level direction the player last moved in. The fist flies this way.
 var facing: Vector3 = Vector3.FORWARD
 
@@ -102,15 +104,23 @@ func _physics_process(delta: float) -> void:
 		rate = ground_deceleration if input.is_zero_approx() else ground_acceleration
 	else:
 		rate = air_deceleration if input.is_zero_approx() else air_acceleration
-	var run: Vector2 = Vector2(velocity.x, velocity.z).move_toward(input * speed, rate * delta)
+	var run: Vector2 = Vector2(velocity.x, velocity.z).move_toward(input * speed + carried, rate * delta)
 	velocity.x = run.x
 	velocity.z = run.y
 
 	# Moving onto the floor clears both of these, so read them first.
 	var was_airborne: bool = not is_on_floor()
 	var fall_speed: float = -velocity.y
+	var platform: Vector3 = get_platform_velocity()
 	move_and_slide()
+	if not was_airborne and not is_on_floor():
+		# Godot adds the platform's velocity on leaving. Steer around it, or air deceleration would brake it away.
+		carried = Vector2(platform.x, platform.z)
 	if was_airborne and is_on_floor():
+		carried = Vector2.ZERO
+		# On a platform, velocity is relative to it, so without this he would slide on after landing.
+		velocity.x -= get_platform_velocity().x
+		velocity.z -= get_platform_velocity().z
 		landed.emit(fall_speed)
 		if fall_speed >= land_sound_min_speed:
 			$LandSound.play()
@@ -120,6 +130,7 @@ func respawn() -> void:
 	$DeathSound.play()
 	global_position = respawn_position
 	velocity = Vector3.ZERO
+	carried = Vector2.ZERO
 	coyote_left = 0.0
 	jump_buffer_left = 0.0
 	jumps_chained = 0
