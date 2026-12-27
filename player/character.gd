@@ -28,6 +28,16 @@ extends Node3D
 @export var cheer_hop_time: float = 0.65
 ## How long he holds the victory pose between pairs of hops, in seconds.
 @export var cheer_hold_time: float = 2.2
+## How hard hair and cloth spring back into place. Higher makes them stiffer.
+@export var trail_stiffness: float = 220.0
+## How much the air holds hair and cloth back as he moves. Higher makes them trail further.
+@export var trail_drag: float = 9.0
+## The furthest cloth can swing away from its animation, in degrees. 0 leaves only the animation.
+@export var trail_angle: float = 80.0
+## How far hair swings compared to cloth, from just above 0 to 1. Lower is stiffer.
+@export var hair_looseness: float = 0.3
+## Wind blowing through his hair and clothes, in meters per second.
+@export var wind: Vector3 = Vector3.ZERO
 
 # From the wrist to the middle of the hand, in meters.
 const PALM_DISTANCE: float = 0.1
@@ -80,13 +90,18 @@ func _ready() -> void:
 	play(&"Idle")
 
 
-## These change the pose after the animation.
+## These change the pose after the animation, in this order. The arms go first, so the wrist wraps trail behind them.
 func add_modifiers(skeleton: Skeleton3D) -> void:
 	# Pose in step with the player, like the animation tree.
 	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
 	arms = ArmPoser.new()
 	skeleton.add_child(arms)
 	arms.learn_fist(animations.get_animation(&"Throw"), 0.17)
+	skeleton.add_child(TrailingBone.new(self, "Hair", 0.18, Vector3.FORWARD, hair_looseness))
+	skeleton.add_child(TrailingBone.new(self, "FlapFront", 0.27, Vector3.BACK, 1.0))
+	skeleton.add_child(TrailingBone.new(self, "FlapBack", 0.25, Vector3.FORWARD, 1.0))
+	skeleton.add_child(TrailingBone.new(self, "WrapTailR", 0.11, Vector3.ZERO, 1.0))
+	skeleton.add_child(TrailingBone.new(self, "WrapTailL", 0.11, Vector3.ZERO, 1.0))
 
 
 ## Body clips cross-fade into each other and play at `speed`. The throw is layered on top of the upper body.
