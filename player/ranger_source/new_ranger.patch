@@ -1,0 +1,63 @@
+diff --git a/player/arm_poser.gd b/player/arm_poser.gd
+index b564271..e349dcb 100644
+--- a/player/arm_poser.gd
++++ b/player/arm_poser.gd
+@@ -6,7 +6,7 @@ extends SkeletonModifier3D
+ @export var pose_lag: float = 0.06
+ 
+ const BONES: Dictionary[String, Array] = {
+-	"R": ["UpperArmR", "ForearmR", "HandR_2"],
++	"R": ["UpperArmR", "ForearmR", "HandR"],
+ 	"L": ["UpperArmL", "ForearmL", "HandL"],
+ }
+ 
+@@ -52,6 +52,8 @@ func _process_modification_with_delta(delta: float) -> void:
+ 		# Straighten the wrist, so the hand carries on in line with the forearm.
+ 		var hand: int = skeleton.find_bone(BONES[side][2])
+ 		turn(skeleton, hand, skeleton.get_bone_rest(hand).basis.get_rotation_quaternion(), amount)
++		# The animations shrink an open hand. A fist is full size.
++		skeleton.set_bone_pose_scale(hand, skeleton.get_bone_pose_scale(hand).lerp(Vector3.ONE, amount))
+ 		for bone: int in fist:
+ 			if skeleton.get_bone_name(bone).ends_with(side):
+ 				turn(skeleton, bone, fist[bone], amount)
+diff --git a/player/character.gd b/player/character.gd
+index 02a8399..1de8cb1 100644
+--- a/player/character.gd
++++ b/player/character.gd
+@@ -41,6 +41,12 @@ extends Node3D
+ 
+ # From the wrist to the middle of the hand, in meters.
+ const PALM_DISTANCE: float = 0.1
++# The tufts of hair that move on their own, and how long each is, in meters.
++const TUFTS: Dictionary[String, float] = {
++	"Hair1": 0.17, "Hair2": 0.146, "Hair3": 0.138, "Hair4": 0.146, "Hair5": 0.155, "Hair6": 0.16,
++}
++# From the base of the head to the middle of the skull, in meters.
++const SKULL_HEIGHT: float = 0.16
+ # The height he turns around in a somersault or roll, in meters above the feet.
+ const TUCK_PIVOT: Vector3 = Vector3(0.0, 0.95, 0.0)
+ # Clips that fill the whole body, one at a time.
+@@ -77,8 +83,7 @@ func _ready() -> void:
+ 	var skeleton: Skeleton3D = model.find_child("Skeleton3D")
+ 	var hand := BoneAttachment3D.new()
+ 	skeleton.add_child(hand)
+-	# The importer renamed the bone, because the detached hand mesh is also called HandR.
+-	hand.bone_name = "HandR_2"
++	hand.bone_name = "HandR"
+ 	right_hand = Node3D.new()
+ 	right_hand.position = Vector3.UP * PALM_DISTANCE
+ 	hand.add_child(right_hand)
+@@ -97,7 +102,12 @@ func add_modifiers(skeleton: Skeleton3D) -> void:
+ 	arms = ArmPoser.new()
+ 	skeleton.add_child(arms)
+ 	arms.learn_fist(animations.get_animation(&"Throw"), 0.17)
+-	skeleton.add_child(TrailingBone.new(self, "Hair", 0.18, Vector3.FORWARD, hair_looseness))
++	var skull: Vector3 = skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin + Vector3.UP * SKULL_HEIGHT
++	for tuft: String in TUFTS:
++		var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(tuft))
++		# Away from the skull and square to the tuft, so it can lift off his head but not sink into it.
++		var away: Vector3 = (rest.basis.inverse() * (rest.origin - skull)).slide(Vector3.UP)
++		skeleton.add_child(TrailingBone.new(self, tuft, TUFTS[tuft], away, hair_looseness))
+ 	skeleton.add_child(TrailingBone.new(self, "FlapFront", 0.27, Vector3.BACK, 1.0))
+ 	skeleton.add_child(TrailingBone.new(self, "FlapBack", 0.25, Vector3.FORWARD, 1.0))
+ 	skeleton.add_child(TrailingBone.new(self, "WrapTailR", 0.11, Vector3.ZERO, 1.0))

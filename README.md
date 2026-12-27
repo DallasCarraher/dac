@@ -7,21 +7,46 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard build, not .NET).
 2. Install [Git LFS](https://git-lfs.com) and run `git lfs install` once.
 3. Clone this repo, then open `project.godot` from the Godot project manager.
+4. Press Play (F5, or Cmd+B on a Mac). The game starts at the title screen.
 
-## Plan
+## Controls
 
-1. Learn the editor with one official Godot 3D tutorial.
-2. Character controller: a capsule in a gray room, with run acceleration, variable jump height,
-   coyote time, jump buffering, and a third-person camera.
-3. One signature move.
-4. Graybox one level: platforms, a collectible, a hazard, a checkpoint, a goal.
-5. One enemy and one way to deal with it.
-6. Art, starting with free placeholders.
-7. Unlockable abilities that open up collectibles in earlier levels, so far a glide
-   and a ring swing.
-8. A short story that ties the levels and abilities together.
-9. Menu, sound, an ending, and a release on itch.io.
-10. Replace the placeholder music with original tracks by Dallas.
+| Action | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Run | WASD | Left stick |
+| Turn the camera | Mouse | Right stick |
+| Jump | Space | Bottom face button |
+| Glide, once unlocked | Press Space again in the air and hold | Same with the bottom face button |
+| Throw the energy ball | Left mouse button | Left face button |
+| Swing, once unlocked | Throw at a ring, then jump to let go | Same |
+| Pause | Escape | Start |
+
+Jump again right after landing for a higher second jump. The third is higher still, but needs a
+running start.
+
+## Where it stands
+
+Paused in December 2026 while Dallas designs the characters. The game plays from start to finish:
+
+- Two levels, each with 18 collectibles, at least one checkpoint and a goal, between a title screen and a
+  results screen.
+- Two unlockable abilities. The glide is near the top of level 2 and reaches an island in level 1.
+  The ring swing is on that island and opens three more collectibles in each level. Neither is
+  needed to finish.
+- Two enemies, one that patrols and one that chases, and an energy ball to deal with them.
+- Saved progress, a pause menu, volume sliders, sounds and music.
+
+Still placeholder: the shapes of the levels, enemies, collectibles and goals, and all music. The
+glide uses the falling animation, and the swing and celebration pose the arms from code.
+
+## What's next
+
+1. Put the new ranger model in the game. See
+   [the notes on it](player/ranger_source/README.md).
+2. A short story that ties the levels and abilities together.
+3. Art for the levels, enemies and collectibles.
+4. Original music by Dallas.
+5. A release on itch.io.
 
 ## Credits
 

@@ -34,6 +34,8 @@ tutors and does not write solutions. Here, write the code.
 - Don't name the `Player` type or an autoload such as `Progress` in that script. It compiles before
   autoloads exist, so use `CharacterBody3D` and `root.get_node("Progress")`. It also shares the
   player's real save file, so set up the progress it needs and call `erase()` at the end.
+- `record_clips` records both videos at the same time against that one save file. If the script changes
+  progress, record them one after the other instead, or each run can overwrite the other's save.
 - Check frames from both videos before replying. If the difference is not visible, change the input
   script and record again.
 - If there is no before to play, such as a new level, show only the after video and say so.
@@ -48,6 +50,25 @@ tutors and does not write solutions. Here, write the code.
 - Gameplay before art. Use primitives and free placeholder assets (Kenney, Quaternius, Mixamo)
   until a level is fun to play.
 - Push back on features that don't serve finishing this short, polished game.
+
+## How the game fits together
+
+- **Levels** inherit `levels/level.tscn`, which holds the player, goal, HUD, pause menu and music.
+  `levels/gray_room.tscn` is a separate test room that the game never loads.
+- **To add a level**, inherit that scene, add its path to `levels` in `menu/menu_scene.gd`, and add a
+  `Level3` button to `menu/title_screen.tscn`. The results screen follows the same list.
+- **Saves** go through the `Progress` autoload to `user://progress.cfg`. Levels are saved under their
+  file name and collectibles under their node name, so renaming either loses saved progress. To see
+  the file, choose Project > Open User Data Folder in the editor.
+- **Abilities** are names in that save. A pickup scene inherits `ability_pickup/ability_pickup.tscn`
+  and sets `ability`, and the player's code asks `Progress.has_ability("glide")`.
+- **Movement** is all in `player/player.gd`. `player/character.gd` only picks animations and never
+  affects movement.
+- **The pose is changed after the animation** by skeleton modifiers, in the order `character.gd` adds
+  them: `ArmPoser` points the arms for the swing and celebration, then each `TrailingBone` makes hair
+  or cloth lag behind. Dallas wants the hair stiff and the cloth loose.
+- **The model's bone names are written in** `character.gd` and `arm_poser.gd`. Check both when the
+  model changes. A new ranger is waiting: read `player/ranger_source/README.md` before touching him.
 
 ## Project conventions
 
