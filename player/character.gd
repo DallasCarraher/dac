@@ -29,6 +29,8 @@ extends Node3D
 ## How long he holds the victory pose between pairs of hops, in seconds.
 @export var cheer_hold_time: float = 2.2
 
+# From the wrist to the middle of the hand, in meters.
+const PALM_DISTANCE: float = 0.1
 # The height he turns around in a somersault or roll, in meters above the feet.
 const TUCK_PIVOT: Vector3 = Vector3(0.0, 0.95, 0.0)
 # Clips that fill the whole body, one at a time.
@@ -46,8 +48,9 @@ var was_throwing: bool = false
 # Set by the results screen when a level is complete.
 var celebrating: bool = false
 var cheer_time: float = 0.0
-# Follows the right hand. The energy tether starts here.
+# Sits in the palm of the right hand. The energy tether starts here.
 var right_hand: Node3D
+var arms: ArmPoser
 
 @onready var player: Player = get_parent()
 @onready var model: Node3D = $Model
@@ -66,12 +69,24 @@ func _ready() -> void:
 	skeleton.add_child(hand)
 	# The importer renamed the bone, because the detached hand mesh is also called HandR.
 	hand.bone_name = "HandR_2"
-	right_hand = hand
+	right_hand = Node3D.new()
+	right_hand.position = Vector3.UP * PALM_DISTANCE
+	hand.add_child(right_hand)
+	add_modifiers(skeleton)
 
 	for looping: StringName in LOOPING_CLIPS:
 		animations.get_animation(looping).loop_mode = Animation.LOOP_LINEAR
 	build_tree()
 	play(&"Idle")
+
+
+## These change the pose after the animation.
+func add_modifiers(skeleton: Skeleton3D) -> void:
+	# Pose in step with the player, like the animation tree.
+	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
+	arms = ArmPoser.new()
+	skeleton.add_child(arms)
+	arms.learn_fist(animations.get_animation(&"Throw"), 0.17)
 
 
 ## Body clips cross-fade into each other and play at `speed`. The throw is layered on top of the upper body.
@@ -148,12 +163,16 @@ func _physics_process(delta: float) -> void:
 
 	var speed: float = 1.0
 	var lift: float = 0.0
+	arms.release()
 	if roll_left > 0.0 or flip_left > 0.0:
 		# A jump during the roll starts right away, and he finishes turning in the air.
 		play(&"Tuck")
 	elif swinging:
-		# The end of the jump has his right arm straight up, which is how he hangs from the tether.
 		play(&"JumpRise")
+		# Hang from the right arm and let the left one drag behind.
+		var reach: Vector3 = to_local(player.energy_ball.global_position) - Vector3(0.16, 1.33, 0.0)
+		arms.point("R", reach, reach)
+		arms.point("L", Vector3(-0.8, -0.6, 0.3), Vector3(-0.5, -0.8, -0.1))
 	elif on_floor and celebrating:
 		lift = cheer(delta)
 	elif on_floor:
@@ -198,11 +217,13 @@ func move_on_ground() -> float:
 	return run * player.speed * loop / (walk_stride_length if walking else stride_length)
 
 
-## Two hops with an arm thrown up, then the arm held high, over and over. Returns how high he is off the floor.
+## Two hops with both fists thrown up, then the right one held high, over and over. Returns how high he is off the floor.
 func cheer(delta: float) -> float:
 	cheer_time = fposmod(cheer_time + delta, cheer_hop_time * 2.0 + cheer_hold_time)
 	if cheer_time >= cheer_hop_time * 2.0:
-		play(&"JumpRise")
+		play(&"Idle")
+		var pump: float = 0.2 * sin((cheer_time - cheer_hop_time * 2.0) * 9.0)
+		arms.point("R", Vector3(0.45, 1.0, -0.1), Vector3(0.05 + pump, 1.0, -0.15))
 		return 0.0
 	var hop: float = fposmod(cheer_time, cheer_hop_time) / cheer_hop_time
 	if hop < 0.3:
@@ -211,6 +232,8 @@ func cheer(delta: float) -> float:
 		return 0.0
 	var air: float = (hop - 0.3) / 0.7
 	play(&"JumpRise")
+	arms.point("R", Vector3(0.6, 1.0, 0.0), Vector3(0.3, 1.0, 0.0))
+	arms.point("L", Vector3(-0.6, 1.0, 0.0), Vector3(-0.3, 1.0, 0.0))
 	return cheer_height * 4.0 * air * (1.0 - air)
 
 
