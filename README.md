@@ -43,7 +43,8 @@ glide uses the falling animation, and the swing and celebration pose the arms fr
 
 1. Put the new ranger model in the game. See
    [the notes on it](player/ranger_source/README.md).
-2. A short story that ties the levels and abilities together.
+2. A short story that ties the levels and abilities together. To start on it, paste
+   [the story prompt](story/story_prompt.md) into a new thread.
 3. Art for the levels, enemies and collectibles.
 4. Original music by Dallas.
 5. A release on itch.io.
