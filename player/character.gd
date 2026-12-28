@@ -17,7 +17,9 @@ extends Node3D
 ## How long to hold the spread jump pose before the third jump's somersault, in seconds.
 @export_range(0.0, 0.4) var flip_delay: float = 0.22
 ## How long the somersault on the third chained jump lasts, in seconds. 0 turns it off.
-@export var flip_time: float = 0.46
+@export var flip_time: float = 0.38
+## Stretch on takeoff and squash on impact, without changing the collision shape.
+@export_range(0.0, 0.3) var squash: float = 0.2
 ## Landing at a run from at least this high ends in a forward roll, in meters.
 @export var roll_min_drop: float = 3.2
 ## How long the landing roll lasts, in seconds. 0 turns it off.
@@ -53,6 +55,7 @@ const LOWER_BODY: Array[String] = ["Root", "Hips", "Thigh", "Shin", "Foot", "Toe
 
 var clip: StringName = &""
 var flip_left: float = 0.0
+var bounce: float = 0.0
 var land_left: float = 0.0
 var roll_left: float = 0.0
 var was_on_floor: bool = true
@@ -63,6 +66,10 @@ var cheer_time: float = 0.0
 # Sits in the palm of the right hand. The energy tether starts here.
 var right_hand: Node3D
 var arms: ArmPoser
+var face: StandardMaterial3D
+var resting_face: Texture2D
+var fists: MeshInstance3D
+var hands: Array[MeshInstance3D]
 
 @onready var player: Player = get_parent()
 @onready var model: Node3D = $Model
@@ -77,6 +84,13 @@ func _ready() -> void:
 	player.respawned.connect(_on_player_respawned)
 
 	var skeleton: Skeleton3D = model.find_child("Skeleton3D")
+	fists = skeleton.get_node("Fists")
+	fists.hide()
+	hands = [skeleton.get_node("HandMeshR"), skeleton.get_node("HandMeshL")]
+	var head: MeshInstance3D = skeleton.get_node("HeadMesh")
+	face = head.get_active_material(0).duplicate()
+	resting_face = face.albedo_texture
+	head.material_override = face
 	var hand := BoneAttachment3D.new()
 	skeleton.add_child(hand)
 	hand.bone_name = "HandR"
@@ -204,6 +218,25 @@ func _physics_process(delta: float) -> void:
 		tree.set(&"parameters/throw/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	was_throwing = throwing
 
+	# Keep articulated hands for the entire throw, including the release while running.
+	var casting: bool = tree.get(&"parameters/throw/active") or tree.get(&"parameters/throw/request") == AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE
+	var running: bool = clip == &"Run" and not casting
+	if fists.visible != running:
+		fists.visible = running
+		for hand in hands:
+			hand.visible = not running
+
+	# The throw takes priority even in midair. Squint only on impact, not through recovery.
+	var expression: Texture2D = resting_face
+	if casting:
+		expression = preload("res://player/face_throw.png")
+	elif bounce < -0.18:
+		expression = preload("res://player/face_land.png")
+	elif clip == &"JumpRise" and not swinging:
+		expression = preload("res://player/face_jump.png")
+	if face.albedo_texture != expression:
+		face.albedo_texture = expression
+
 	# A somersault finishes before the sail opens, so the sail never turns upside down.
 	var open: float = 1.0 if player.gliding and flip_left <= 0.0 and roll_left <= 0.0 else 0.0
 	sail.scale = Vector3.ONE * maxf(lerpf(sail.scale.x, open, blend), 0.01)
@@ -220,7 +253,11 @@ func _physics_process(delta: float) -> void:
 	# Gather into the tuck, turn fastest in the middle, then open up to land.
 	turned = smoothstep(0.0, 1.0, turned)
 	var turn := Basis(Vector3.RIGHT, -TAU * turned)
+	# Keep the soles anchored. The first pulse reverses briefly as he settles.
+	var stretch: float = squash * bounce * cos((1.0 - absf(bounce)) * PI)
+	bounce = move_toward(bounce, 0.0, delta * 4.0)
 	model.transform = Transform3D(turn, TUCK_PIVOT - turn * TUCK_PIVOT + Vector3.UP * lift)
+	model.scale = Vector3(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5)
 
 
 ## Picks standing, walking or running, and returns how fast to play it so the feet keep up with the floor.
@@ -280,17 +317,20 @@ func show_only_shadow(only_shadow: bool) -> void:
 
 
 func _on_player_jumped(chain: int) -> void:
+	bounce = 1.0
 	flip_left = flip_delay + flip_time if chain == 3 and flip_time > 0.0 else 0.0
 	play(&"JumpRise", true)
 
 
 func _on_player_landed(fall_speed: float) -> void:
+	bounce = -clampf(fall_speed / 10.0, 0.0, 1.0)
 	var drop: float = fall_speed * fall_speed / (2.0 * player.gravity)
 	if drop >= roll_min_drop and run_amount() >= 0.5:
 		roll_left = roll_time
 
 
 func _on_player_respawned() -> void:
+	bounce = 0.0
 	roll_left = 0.0
 	flip_left = 0.0
 	land_left = 0.0

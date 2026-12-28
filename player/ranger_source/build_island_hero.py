@@ -2,13 +2,14 @@
 
     uv run --python 3.11 --with bpy==4.5.3 python player/ranger_source/build_island_hero.py
 
-The six pieces share the ranger's animation rig. Blender axes: Z up, Y forward.
+The pieces share the ranger's animation rig. Blender axes: Z up, Y forward.
 """
 
 import sys
 from pathlib import Path
 
 import bpy
+import bmesh
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
@@ -33,8 +34,8 @@ def fit(part, point, side):
         hair = ramp(z, .29, .76) * ramp(y, -.67, .12)
         return (-x * .405, -y * .38, 1.48 + z * .405), {'Head': 1 - hair, 'Hair': hair}
     if part == 'torso':
-        # One rigid shell keeps the spiral round, even during a somersault.
-        return (.026 - x * .28, -y * .275, .827 + z * .317), {'Spine': 1}
+        # Center the tunic on the spine, ignoring the scarf knot on one side.
+        return (-.021 - x * .28, -y * .275, .827 + z * .317), {'Spine': 1}
     if part == 'right_foot':
         toe = ramp(-y, .16, .61)
         return (.19 - x * .212, .075 - y * .223, .152 + z * .23), {'Foot' + side: 1 - toe, 'Toe' + side: toe}
@@ -58,15 +59,56 @@ def fit(part, point, side):
     }
 
 
-GLIDE_SECONDS = 1.4
+def running_fists(armature):
+    # The open fingers share a hinge and can't draw together. Give the run its
+    # own silhouette on the same wrists, sampling the existing hand texture.
+    mesh = bpy.data.meshes.new('Fists')
+    obj = bpy.data.objects.new('Fists', mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = armature
+    obj.modifiers.new('Rig', 'ARMATURE').object = armature
+    mesh.materials.append(bpy.data.materials['right_hand'])
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    weights = bm.verts.layers.deform.new()
+    for side, sign in [('R', 1), ('L', -1)]:
+        group = obj.vertex_groups.new(name='Hand' + side)
+
+        def pad(center, radii, color, tilt=0):
+            # Rounded blocks in wrist coordinates: along the hand, back, thumb.
+            for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)['verts']:
+                x, y, z = v.co
+                for loop in v.link_loops:
+                    loop[uv].uv = (color[0] + .04 * z, color[1] + .035 * x)
+                point = Vector(center) + Vector(radii) * Vector((x, y, z))
+                point.x += tilt * (point.z - center[2])
+                v.co = rig.in_hand(*(point / rig.HAND_SCALE))
+                v.co.x *= sign
+                v[weights][group.index] = 1.0
+
+        skin = (.24, .19)
+        pad((.068, 0, 0), (.112, .097, .119), skin)
+        pad((.005, 0, 0), (.069, .101, .116), (.41, .68), .16)
+        pad((.059, .01, 0), (.057, .104, .124), (.69, .64), -.23)
+        for i in range(4):
+            pad((.136 - .006 * abs(i - 2), -.024, .053 * (i - 1.5)), (.064, .086, .039), skin)
+        pad((.077, -.085, .05), (.045, .048, .081), skin, -.42)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    for face in bm.faces:
+        face.smooth = True
+    bm.to_mesh(mesh)
+    bm.free()
+
+
+GLIDE_SECONDS = 1.1
 
 
 def glide_pose(time):
     # A slow pendulum under the sail, with one heel leading and one toe trailing.
     sway = animations.wave(time / GLIDE_SECONDS)
-    return dict(hips_z=.055, hips_roll=4 * sway, spine_roll=-3 * sway, head_pitch=6,
-                thighR_fwd=48 + 6 * sway, thighR_out=10, kneeR=27, footR_pitch=-9,
-                thighL_fwd=8 - 5 * sway, thighL_out=9, kneeL=35, footL_pitch=25,
+    return dict(hips_z=.055, hips_roll=9 * sway, spine_roll=-7 * sway, head_pitch=6,
+                thighR_fwd=58 + 12 * sway, thighR_out=13, kneeR=28, footR_pitch=-16,
+                thighL_fwd=1 - 12 * sway, thighL_out=12, kneeL=42, footL_pitch=33,
                 **animations.both(arm_out=125, elbow=15, fist=.55))
 
 
@@ -75,12 +117,13 @@ def hero_pose(clip, pose, time):
     if clip == 'Idle':
         phase = time / animations.IDLE_SECONDS
         # The hands follow the breath a little late. The planted feet stay still.
-        pose['hips_z'] += .032 * animations.wave(phase, .25)
-        pose['head_roll'] += 3 * animations.wave(phase, .46)
-        pose['head_pitch'] += 3 * animations.wave(phase, .34)
+        pose['hips_z'] += .054 * animations.wave(phase, .25) - .023
+        pose['head_roll'] += 7 * animations.wave(phase, .46)
+        pose['head_pitch'] += 6 * animations.wave(phase, .34)
+        pose['head_yaw'] += 10 * animations.wave(phase, .17)
         for side in 'RL':
-            pose['arm' + side + '_out'] += 4 * animations.wave(phase, .35)
-            pose['elbow' + side] += 6 * animations.wave(phase, .42)
+            pose['arm' + side + '_out'] += 9 * animations.wave(phase, .35)
+            pose['elbow' + side] += 11 * animations.wave(phase, .42)
     if clip in ('Idle', 'Walk', 'Land', 'JumpStart', 'Throw'):
         # Rest palms inward, with a soft curl and space beside the hem.
         for side in 'RL':
@@ -94,15 +137,19 @@ def hero_pose(clip, pose, time):
         release = ramp(time, animations.THROW_WINDUP_AT, animations.THROW_HIT_AT)
         release *= 1 - ramp(time, animations.THROW_HOLD_UNTIL, animations.THROW_SECONDS)
         pose['fistR'] -= 1.05 * release
-        pose['handR_twist'] += 62 * release
-        pose['armL_fwd'] -= 20 * release
+        pose['handR_twist'] += 84 * release
+        pose['armL_fwd'] -= 32 * release
+        pose['spine_yaw'] += 15 * release
+        pose['head_yaw'] -= 15 * release
         pose['fistL'] -= .8 * release
     if clip == 'JumpRise':
         # Open both hands to balance the launch before curling into the flip.
         reach = animations.wave(time / animations.JUMP_RISE_SECONDS, .4)
-        pose.update(armR_out=47, armR_fwd=-24, armL_out=57, armL_fwd=32 + 12 * reach,
+        pose.update(armR_out=60, armR_fwd=-45, armL_out=78, armL_fwd=46 + 26 * reach,
                     **animations.both(elbow=20, hand_twist=34, hand_flex=8, fist=0, sh_up=3))
-        pose['thighL_fwd'] -= 14
+        pose['thighL_fwd'] -= 25
+        pose['thighR_fwd'] += 15
+        pose['kneeR'] -= 22
         pose['head_pitch'] += 8
     if clip in ('Run', 'Walk'):
         # A wider step needs a little more knee room at full extension.
@@ -110,18 +157,20 @@ def hero_pose(clip, pose, time):
             pose['hips_z'] -= .005
         else:
             phase = time / animations.RUN_CYCLE_SECONDS
-            pose['hips_z'] += .021 * animations.wave(phase, .375, 2)
-            pose['spine_pitch'] += 7
-            pose['neck_pitch'] -= 7
+            pose['hips_z'] += .063 * animations.wave(phase, .375, 2) - .016
+            pose['spine_pitch'] += 16
+            pose['neck_pitch'] -= 14
+            pose['head_roll'] = 8 * animations.wave(phase, .5)
         for side in 'RL':
             pose['foot' + side + '_x'] += .065
             if clip == 'Run':
                 pump = animations.wave(phase, .38 if side == 'R' else .88)
-                pose['arm' + side + '_out'] += 13
-                pose['arm' + side + '_fwd'] = -9 + 42 * pump
-                pose['elbow' + side] = 37 + 17 * pump
-                pose['fist' + side] = .35 + .17 * pump
-                pose['hand' + side + '_twist'] = 24 - 18 * pump
+                # Sweep past the hip, folding the elbow on the forward stroke.
+                pose['arm' + side + '_out'] = 34 + 9 * pump
+                pose['arm' + side + '_fwd'] = -14 + 46 * pump
+                pose['arm' + side + '_twist'] = -15
+                pose['elbow' + side] -= 35 - 15 * pump
+                pose['foot' + side + '_z'] += .15 * max(0, -pump) ** 2 * ramp(pose['foot' + side + '_z'], 0, .14)
     if clip in ('Land', 'JumpStart'):
         # The tunic hangs lower than the ranger's belt. Compress the crouch
         # before solving the legs so the soles still reach the floor.
@@ -170,8 +219,17 @@ def main():
                         group.add([vertex.index], weight, 'REPLACE')
             obj.data.update()
 
+    running_fists(armature)
     glide = animations.Clip('Glide', GLIDE_SECONDS, True, 'fk', glide_pose, wind=Vector((0, -4, 2)))
-    animations.add_animations(armature, hero_pose, [glide])
+    actions = animations.add_animations(armature, hero_pose, [glide])
+    # Lower the swing pivot in the leaning chest's frame, only for the run.
+    run = next(action for action in actions if action.name == 'Run')
+    for side in 'RL':
+        shoulder = armature.data.bones['Shoulder' + side]
+        offset = shoulder.matrix_local.to_quaternion().inverted() @ Vector((0, .07, -.19))
+        for axis, value in enumerate(offset):
+            curve = run.fcurves.new(armature.pose.bones[shoulder.name].path_from_id('location'), index=axis)
+            curve.keyframe_points.insert(0, value)
     bpy.ops.export_scene.gltf(filepath=str(HERE.parent / 'island_hero.glb'), export_animation_mode='ACTIONS')
 
 
