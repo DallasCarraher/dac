@@ -14,14 +14,16 @@ extends Node3D
 @export var pose_lag: float = 0.04
 ## How long one animation takes to blend into the next, in seconds.
 @export var blend_time: float = 0.12
+## How long to hold the spread jump pose before the third jump's somersault, in seconds.
+@export_range(0.0, 0.4) var flip_delay: float = 0.22
 ## How long the somersault on the third chained jump lasts, in seconds. 0 turns it off.
-@export var flip_time: float = 0.75
+@export var flip_time: float = 0.46
 ## Landing at a run from at least this high ends in a forward roll, in meters.
 @export var roll_min_drop: float = 3.2
 ## How long the landing roll lasts, in seconds. 0 turns it off.
-@export var roll_time: float = 0.5
+@export var roll_time: float = 0.38
 ## How far the curled-up body sinks so it rolls along the floor, in meters.
-@export var roll_sink: float = 0.4
+@export var roll_sink: float = 0.31
 ## How high he hops when he celebrates, in meters.
 @export var cheer_height: float = 0.45
 ## How long each of those hops lasts, crouch included, in seconds.
@@ -44,8 +46,8 @@ const PALM_DISTANCE: float = 0.1
 # The height he turns around in a somersault or roll, in meters above the feet.
 const TUCK_PIVOT: Vector3 = Vector3(0.0, 0.95, 0.0)
 # Clips that fill the whole body, one at a time.
-const BODY_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"JumpRise", &"Fall", &"Tuck", &"Land"]
-const LOOPING_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Fall", &"Tuck"]
+const BODY_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"JumpRise", &"Fall", &"Glide", &"Tuck", &"Land"]
+const LOOPING_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Fall", &"Glide", &"Tuck"]
 # The throw only moves the bones above these, so he can throw while running or in the air.
 const LOWER_BODY: Array[String] = ["Root", "Hips", "Thigh", "Shin", "Foot", "Toe", "Flap"]
 
@@ -77,8 +79,7 @@ func _ready() -> void:
 	var skeleton: Skeleton3D = model.find_child("Skeleton3D")
 	var hand := BoneAttachment3D.new()
 	skeleton.add_child(hand)
-	# The importer renamed the bone, because the detached hand mesh is also called HandR.
-	hand.bone_name = "HandR_2"
+	hand.bone_name = "HandR"
 	right_hand = Node3D.new()
 	right_hand.position = Vector3.UP * PALM_DISTANCE
 	hand.add_child(right_hand)
@@ -90,18 +91,15 @@ func _ready() -> void:
 	play(&"Idle")
 
 
-## These change the pose after the animation, in this order. The arms go first, so the wrist wraps trail behind them.
+## These change the pose after the animation.
 func add_modifiers(skeleton: Skeleton3D) -> void:
 	# Pose in step with the player, like the animation tree.
 	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
 	arms = ArmPoser.new()
 	skeleton.add_child(arms)
-	arms.learn_fist(animations.get_animation(&"Throw"), 0.17)
+	# The hand is closed at the windup and opens on release.
+	arms.learn_fist(animations.get_animation(&"Throw"), 0.10)
 	skeleton.add_child(TrailingBone.new(self, "Hair", 0.18, Vector3.FORWARD, hair_looseness))
-	skeleton.add_child(TrailingBone.new(self, "FlapFront", 0.27, Vector3.BACK, 1.0))
-	skeleton.add_child(TrailingBone.new(self, "FlapBack", 0.25, Vector3.FORWARD, 1.0))
-	skeleton.add_child(TrailingBone.new(self, "WrapTailR", 0.11, Vector3.ZERO, 1.0))
-	skeleton.add_child(TrailingBone.new(self, "WrapTailL", 0.11, Vector3.ZERO, 1.0))
 
 
 ## Body clips cross-fade into each other and play at `speed`. The throw is layered on top of the upper body.
@@ -178,8 +176,9 @@ func _physics_process(delta: float) -> void:
 
 	var speed: float = 1.0
 	var lift: float = 0.0
+	var flipping: bool = flip_left > 0.0 and flip_left <= flip_time
 	arms.release()
-	if roll_left > 0.0 or flip_left > 0.0:
+	if roll_left > 0.0 or flipping:
 		# A jump during the roll starts right away, and he finishes turning in the air.
 		play(&"Tuck")
 	elif swinging:
@@ -192,8 +191,12 @@ func _physics_process(delta: float) -> void:
 		lift = cheer(delta)
 	elif on_floor:
 		speed = move_on_ground()
-	elif player.gliding:
-		play(&"Fall")
+	elif player.gliding and flip_left <= 0.0:
+		play(&"Glide")
+		# Hold the two low edges of the sail, clear of the hair.
+		if not throwing:
+			arms.point("R", Vector3(1.0, 0.8, 0.0), Vector3(0.4, 1.0, 0.0))
+		arms.point("L", Vector3(-1.0, 0.8, 0.0), Vector3(-0.4, 1.0, 0.0))
 	else:
 		play(&"JumpRise" if player.velocity.y > 0.0 else &"Fall")
 	tree.set(&"parameters/speed/scale", speed)
@@ -212,8 +215,10 @@ func _physics_process(delta: float) -> void:
 		turned = 1.0 - roll_left / roll_time
 		# Sink while curled up and rise again at the end, so he rolls on the floor instead of spinning above it.
 		lift = -roll_sink * sin(PI * turned) if on_floor else 0.0
-	elif flip_left > 0.0:
+	elif flipping:
 		turned = 1.0 - flip_left / flip_time
+	# Gather into the tuck, turn fastest in the middle, then open up to land.
+	turned = smoothstep(0.0, 1.0, turned)
 	var turn := Basis(Vector3.RIGHT, -TAU * turned)
 	model.transform = Transform3D(turn, TUCK_PIVOT - turn * TUCK_PIVOT + Vector3.UP * lift)
 
@@ -238,7 +243,7 @@ func cheer(delta: float) -> float:
 	if cheer_time >= cheer_hop_time * 2.0:
 		play(&"Idle")
 		var pump: float = 0.2 * sin((cheer_time - cheer_hop_time * 2.0) * 9.0)
-		arms.point("R", Vector3(0.45, 1.0, -0.1), Vector3(0.05 + pump, 1.0, -0.15))
+		arms.point("R", Vector3(0.85, 1.0, -0.1), Vector3(0.5 + pump, 1.0, -0.15))
 		return 0.0
 	var hop: float = fposmod(cheer_time, cheer_hop_time) / cheer_hop_time
 	if hop < 0.3:
@@ -275,7 +280,7 @@ func show_only_shadow(only_shadow: bool) -> void:
 
 
 func _on_player_jumped(chain: int) -> void:
-	flip_left = flip_time if chain == 3 else 0.0
+	flip_left = flip_delay + flip_time if chain == 3 and flip_time > 0.0 else 0.0
 	play(&"JumpRise", true)
 
 

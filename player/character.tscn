@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cu7wdcuojsfuu"]
 
 [ext_resource type="Script" path="res://player/character.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://player/ranger.glb" id="2_ranger"]
+[ext_resource type="PackedScene" path="res://player/island_hero.glb" id="2_hero"]
 
 [sub_resource type="StandardMaterial3D" id="Material_wrap"]
 albedo_color = Color(0.851, 0.4549, 0.1686, 1)
@@ -22,10 +22,10 @@ size = Vector3(0.1600, 0.02, 0.6)
 [node name="Character" type="Node3D"]
 script = ExtResource("1_script")
 
-[node name="Model" parent="." instance=ExtResource("2_ranger")]
+[node name="Model" parent="." instance=ExtResource("2_hero")]
 
 [node name="Sail" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 visible = false
 
 [node name="Strip1" type="MeshInstance3D" parent="Sail"]

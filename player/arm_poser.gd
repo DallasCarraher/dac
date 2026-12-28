@@ -6,7 +6,7 @@ extends SkeletonModifier3D
 @export var pose_lag: float = 0.06
 
 const BONES: Dictionary[String, Array] = {
-	"R": ["UpperArmR", "ForearmR", "HandR_2"],
+	"R": ["UpperArmR", "ForearmR", "HandR"],
 	"L": ["UpperArmL", "ForearmL", "HandL"],
 }
 

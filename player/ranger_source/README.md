@@ -1,9 +1,12 @@
-# The ranger model
+# Player models
 
-The Python scripts here build the ranger that is in the game now, `player/ranger.glb`, with Blender.
-The command is at the top of `build_ranger.py`.
+The game uses `player/island_hero.glb`. See [how to rebuild the island hero](../../README.md#rebuild-the-island-hero).
+`build_island_hero.py` fits the pieces and adapts the poses. Both characters use `rig.py` and `animations.py`.
 
-## The new ranger is not in the repo yet
+`build_ranger.py` builds the original `player/ranger.glb`. The notes and patch below are for a
+separate ranger experiment against the old character scene. Do not apply that patch to the island hero.
+
+## Archived ranger experiment
 
 Dallas made a new ranger in Meshy, closer to
 `concept_art/player/styles/smooth_low_poly_render_soft_hair.png`. The model, its textures and its

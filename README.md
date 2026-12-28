@@ -9,6 +9,31 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 3. Clone this repo, then open `project.godot` from the Godot project manager.
 4. Press Play (F5, or Cmd+B on a Mac). The game starts at the title screen.
 
+## Rebuild the island hero
+
+Run `uv run --python 3.11 --with bpy==4.5.3 python player/ranger_source/build_island_hero.py`
+from the repository root. This uses the four saved `*_textured.glb` files in
+`concept_art/player/island_hero/curiosity/` and the original ranger rig. It rebuilds
+`player/island_hero.glb` with all ten clips without spending Meshy credits. Open the project
+in Godot to refresh the imported textures. The face is painted onto the head.
+
+### Generate a replacement part
+
+Run `python3 .agents/meshy.py torso` for an offline preview. Replace `torso` with `head`,
+`right_hand`, or `right_foot` to use that part's four PNGs and triangle target. Generate only
+the right hand and foot, then mirror them when assembling the character.
+
+For a paid run, set `MESHY_API_KEY` in your environment or Amp secrets. Meshy's MCP sign-in
+is separate. Add `--submit` to send the four images to Meshy 7.5 and download a remeshed GLB.
+Inspect the shape before running the same command with `--texture --submit` for N1 color.
+Check [pricing](https://docs.meshy.ai/api/pricing) first: the printed costs are estimates, not caps.
+
+The script saves task IDs and models under `build/meshy/`, keyed by part and inputs. Rerun the
+same command to resume. Keep this folder until you save the models you want: a new checkout
+has no receipts and can submit again. If submission was interrupted before saving an ID, check
+Meshy's task history. Put the matching ID in `task_id` beside the printed output path or, only
+if no task started, remove the empty directory before retrying.
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |
@@ -26,7 +51,7 @@ running start.
 
 ## Where it stands
 
-Paused in December 2026 while Dallas designs the characters. The game plays from start to finish:
+The game plays from start to finish:
 
 - Two levels, each with 18 collectibles, at least one checkpoint and a goal, between a title screen and a
   results screen.
@@ -36,20 +61,21 @@ Paused in December 2026 while Dallas designs the characters. The game plays from
 - Two enemies, one that patrols and one that chases, and an energy ball to deal with them.
 - Saved progress, a pause menu, volume sliders, sounds and music.
 
-Still placeholder: the shapes of the levels, enemies, collectibles and goals, and all music. The
-glide uses the falling animation, and the swing and celebration pose the arms from code.
+Still placeholder: the shapes of the levels, enemies, collectibles and goals, and all music.
+The glide, swing and celebration pose the arms from code.
 
 ## What's next
 
-1. Put the new ranger model in the game. See
-   [the notes on it](player/ranger_source/README.md).
-2. A short story that ties the levels and abilities together. To start on it, paste
+1. A short story that ties the levels and abilities together. To start on it, paste
    [the story prompt](story/story_prompt.md) into a new thread.
-3. Art for the levels, enemies and collectibles.
-4. Original music by Dallas.
-5. A release on itch.io.
+2. Art for the levels, enemies and collectibles.
+3. Original music by Dallas.
+4. A release on itch.io.
 
 ## Credits
+
+Island hero meshes and textures generated with [Meshy](https://www.meshy.ai/) from the
+character illustrations, then edited, mirrored, rigged and animated in Blender.
 
 Sound effects by [Kenney](https://kenney.nl), CC0, from his
 [Godot starter kits](https://github.com/KenneyNL). The goal fanfare is generated.
