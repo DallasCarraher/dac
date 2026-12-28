@@ -116,6 +116,11 @@ func add_modifiers(skeleton: Skeleton3D) -> void:
 	# The hand is closed at the windup and opens on release.
 	arms.learn_fist(animations.get_animation(&"Throw"), 0.10)
 	skeleton.add_child(TrailingBone.new(self, "Hair", 0.18, Vector3.FORWARD, hair_looseness))
+	# The short crest springs back first. The long swept lock follows a beat later.
+	skeleton.add_child(TrailingBone.new(self, "Crest", 0.20, Vector3.ZERO, hair_looseness * 0.65))
+	skeleton.add_child(TrailingBone.new(self, "SweepL", 0.31, Vector3.ZERO, hair_looseness * 1.15))
+	skeleton.add_child(TrailingBone.new(self, "SweepR", 0.24, Vector3.ZERO, hair_looseness * 0.85))
+	skeleton.add_child(TrailingBone.new(self, "Fringe", 0.25, Vector3.ZERO, hair_looseness * 0.8))
 
 
 ## Body clips cross-fade into each other and play at `speed`. The throw is layered on top of the upper body.

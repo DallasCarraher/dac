@@ -21,6 +21,14 @@ import rig
 
 SOURCE = HERE.parents[1] / 'concept_art/player/island_hero/curiosity'
 
+# Root and tip of each lock, in Blender meters. The shared Hair bone covers the back.
+LOCKS = [
+    ('Fringe', 'Head', (.08, .17, 1.72), (-.015, .30, 1.52)),
+    ('SweepL', 'Head', (-.06, .14, 1.72), (-.29, .14, 1.51)),
+    ('SweepR', 'Head', (.20, .16, 1.68), (.30, .01, 1.52)),
+    ('Crest', 'Head', (-.04, -.10, 1.70), (.03, .05, 1.82)),
+]
+
 
 def ramp(value, start, end):
     return min(1.0, max(0.0, (value - start) / (end - start)))
@@ -31,8 +39,22 @@ def fit(part, point, side):
     # so the UV seams get identical weights on both sides.
     x, y, z = point
     if part == 'head':
-        hair = ramp(z, .29, .76) * ramp(y, -.67, .12)
-        return (-x * .405, -y * .38, 1.48 + z * .405), {'Head': 1 - hair, 'Hair': hair}
+        position = Vector((-x * .405, -y * .38, 1.48 + z * .405))
+        # Keep the face and ears rigid even where they sit just behind a lock.
+        if position.z < 1.42:
+            return position, {'Head': 1}
+        weights = {'Hair': ramp(z, .18, .53) * ramp(y, .39, .73)}
+        for name, _, root, tip in LOCKS:
+            distance = (position - Vector(tip)).length / (Vector(root) - Vector(tip)).length
+            weight = ramp(distance, .88, .22)
+            if name == 'Fringe':
+                weight *= ramp(position.y, .26, .30)
+            elif name.startswith('Sweep'):
+                weight *= ramp(abs(position.x), .20, .27) * ramp(position.y, -.12, -.03)
+            weights[name] = weight
+        total = sum(weights.values())
+        weights['Head'] = max(0, 1 - total)
+        return position, {name: w / max(1, total) for name, w in weights.items()}
     if part == 'torso':
         # Center the tunic on the spine, ignoring the scarf knot on one side.
         return (-.021 - x * .28, -y * .275, .827 + z * .317), {'Spine': 1}
@@ -185,7 +207,7 @@ def hero_pose(clip, pose, time):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    armature = rig.build_armature('IslandHero')
+    armature = rig.build_armature('IslandHero', LOCKS)
     for part, size in [('head', 1024), ('torso', 1024), ('right_hand', 512), ('right_foot', 512)]:
         bpy.ops.import_scene.gltf(filepath=str(SOURCE / f'{part}_textured.glb'), merge_vertices=True)
         source, = bpy.context.selected_objects

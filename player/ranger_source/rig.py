@@ -156,14 +156,14 @@ for side, suffix in ((1, "R"), (-1, "L")):
 BONE_NAMES = [bone[0] for bone in BONES]
 
 
-def build_armature(name: str = "Ranger"):
+def build_armature(name: str = "Ranger", extra_bones=()):
     """Creates the armature object in the current scene and returns it."""
     data = bpy.data.armatures.new(name)
     armature = bpy.data.objects.new(name, data)
     bpy.context.scene.collection.objects.link(armature)
     bpy.context.view_layer.objects.active = armature
     bpy.ops.object.mode_set(mode="EDIT")
-    for bone_name, parent, head, tail in BONES:
+    for bone_name, parent, head, tail in (*BONES, *extra_bones):
         bone = data.edit_bones.new(bone_name)
         bone.head = Vector(head)
         bone.tail = Vector(tail)
