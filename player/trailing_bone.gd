@@ -15,6 +15,7 @@ var looseness: float
 
 var tip_position: Vector3 = Vector3.INF
 var tip_velocity: Vector3
+var local_swing: Quaternion = Quaternion.IDENTITY
 
 
 func _init(for_character: Character, bone: String, bone_length: float, away: Vector3, loose: float) -> void:
@@ -37,6 +38,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		# Respawning moved him, so don't drag the bone across the level.
 		tip_position = rigid.origin + rigid_arm
 		tip_velocity = Vector3.ZERO
+		local_swing = Quaternion.IDENTITY
 
 	# A spring pulls the tip home while the air holds it back. The faster he moves, the further it trails.
 	tip_velocity += (rigid.origin + rigid_arm - tip_position) * character.trail_stiffness / looseness * delta
@@ -54,4 +56,11 @@ func _process_modification_with_delta(delta: float) -> void:
 	var new_position: Vector3 = rigid.origin + swing * rigid_arm
 	tip_velocity = (new_position - tip_position) / delta
 	tip_position = new_position
-	skeleton.set_bone_global_pose(bone, skeleton.global_transform.affine_inverse() * Transform3D(swing * rigid.basis, rigid.origin))
+
+	# Ease only the bend, so the roots follow the head immediately even on a sharp turn.
+	var rotation: Quaternion = rigid.basis.get_rotation_quaternion()
+	var target: Quaternion = rotation.inverse() * swing.get_rotation_quaternion() * rotation
+	var smoothing: float = character.trail_smoothing
+	var blend: float = 1.0 if smoothing <= 0.0 else 1.0 - exp(-delta / smoothing)
+	local_swing = local_swing.slerp(target, blend).normalized()
+	skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone) * local_swing)

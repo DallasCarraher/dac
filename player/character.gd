@@ -36,8 +36,10 @@ extends Node3D
 @export var trail_stiffness: float = 220.0
 ## How much the air holds hair and cloth back as he moves. Higher makes them trail further.
 @export var trail_drag: float = 9.0
-## The furthest cloth can swing away from its animation, in degrees. 0 leaves only the animation.
+## Maximum swing in degrees, scaled by hair looseness. 0 leaves only the animation.
 @export var trail_angle: float = 80.0
+## Seconds to soften abrupt changes in swing at footfalls and landings.
+@export_range(0.0, 0.2, 0.005) var trail_smoothing: float = 0.05
 ## How far hair swings compared to cloth, from just above 0 to 1. Lower is stiffer.
 @export var hair_looseness: float = 0.3
 ## Wind blowing through his hair and clothes, in meters per second.

@@ -220,8 +220,9 @@ def main():
             obj.data.update()
 
     running_fists(armature)
-    glide = animations.Clip('Glide', GLIDE_SECONDS, True, 'fk', glide_pose, wind=Vector((0, -4, 2)))
-    actions = animations.add_animations(armature, hero_pose, [glide])
+    glide = animations.Clip('Glide', GLIDE_SECONDS, True, 'fk', glide_pose)
+    # Godot moves the hair in response to actual acceleration and wind.
+    actions = animations.add_animations(armature, hero_pose, [glide], bake_secondary=False)
     # Lower the swing pivot in the leaning chest's frame, only for the run.
     run = next(action for action in actions if action.name == 'Run')
     for side in 'RL':

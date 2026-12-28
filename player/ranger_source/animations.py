@@ -1196,7 +1196,7 @@ def simulate_secondary(rig: Rig, clip: Clip, frames: list, idle_start: dict | No
 LAST_REPORT: dict = {}  # clip name -> notes from the last add_animations call, for checking.
 
 
-def sample_clip(rig: Rig, clip: Clip, idle_start: dict | None, adjust_pose: Callable | None) -> list:
+def sample_clip(rig: Rig, clip: Clip, idle_start: dict | None, adjust_pose: Callable | None, bake_secondary: bool) -> list:
     """The clip as a list of (rotations, hips position), one per frame."""
     count = round(clip.seconds * FPS)
     frames = []
@@ -1206,7 +1206,8 @@ def sample_clip(rig: Rig, clip: Clip, idle_start: dict | None, adjust_pose: Call
         if adjust_pose:
             pose = adjust_pose(clip.name, pose, time)
         frames.append(solve_pose(rig, pose, clip.legs))
-    simulate_secondary(rig, clip, frames, idle_start)
+    if bake_secondary:
+        simulate_secondary(rig, clip, frames, idle_start)
     if clip.loop:
         frames[count] = ({name: q.copy() for name, q in frames[0][0].items()}, frames[0][1].copy())
     if clip.ends_on_idle and idle_start is not None:
@@ -1257,7 +1258,7 @@ def write_action(armature, rig: Rig, clip: Clip, frames: list):
     return action
 
 
-def add_animations(armature, adjust_pose: Callable | None = None, extra_clips=()) -> list:
+def add_animations(armature, adjust_pose: Callable | None = None, extra_clips=(), *, bake_secondary=True) -> list:
     """Creates one Action per clip on `armature` and returns them.
 
     Each action also gets its own NLA track, which is how the glTF exporter finds every clip
@@ -1282,7 +1283,7 @@ def add_animations(armature, adjust_pose: Callable | None = None, extra_clips=()
     for clip in [*build_clips(rig), *extra_clips]:
         STRETCH[0] = 0.0
         ANKLE_CLAMPED[0] = 0.0
-        frames = sample_clip(rig, clip, idle_start, adjust_pose)
+        frames = sample_clip(rig, clip, idle_start, adjust_pose, bake_secondary)
         if clip.name == "Idle":
             idle_start = {name: q.copy() for name, q in frames[0][0].items()}
         old = bpy.data.actions.get(clip.name)
