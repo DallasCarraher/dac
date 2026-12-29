@@ -14,6 +14,12 @@ extends Node3D
 @export var pose_lag: float = 0.04
 ## How long one animation takes to blend into the next, in seconds.
 @export var blend_time: float = 0.12
+## Seconds to grab the folded glider, lift it and spread the sail. Braking starts immediately.
+@export_range(0.1, 0.8, 0.01) var glide_open_time: float = 0.56
+## How strongly the wings snap out and flex past level as the sail catches air.
+@export_range(0.0, 1.0, 0.05) var glide_snap: float = 1.0
+## Seconds to fold the sail, tuck it into the strap and let go.
+@export_range(0.1, 0.8, 0.01) var glide_stow_time: float = 0.42
 ## How long to hold the spread jump pose before the third jump's somersault, in seconds.
 @export_range(0.0, 0.4) var flip_delay: float = 0.22
 ## How long the somersault on the third chained jump lasts, in seconds. 0 turns it off.
@@ -45,8 +51,6 @@ extends Node3D
 ## Wind blowing through his hair and clothes, in meters per second.
 @export var wind: Vector3 = Vector3.ZERO
 
-# From the wrist to the middle of the hand, in meters.
-const PALM_DISTANCE: float = 0.1
 # The height he turns around in a somersault or roll, in meters above the feet.
 const TUCK_PIVOT: Vector3 = Vector3(0.0, 0.95, 0.0)
 # Clips that fill the whole body, one at a time.
@@ -57,6 +61,8 @@ const LOWER_BODY: Array[String] = ["Root", "Hips", "Thigh", "Shin", "Foot", "Toe
 
 var clip: StringName = &""
 var flip_left: float = 0.0
+var glide_draw: float = 0.0
+var snap_weight: float = 0.0
 var bounce: float = 0.0
 var land_left: float = 0.0
 var roll_left: float = 0.0
@@ -76,6 +82,8 @@ var hands: Array[MeshInstance3D]
 @onready var player: Player = get_parent()
 @onready var model: Node3D = $Model
 @onready var sail: Node3D = $Sail
+@onready var canopy: MeshInstance3D = $Sail/DayFerry
+@onready var streaks: MultiMeshInstance3D = $Sail/WindStreaks
 @onready var animations: AnimationPlayer = $Model/AnimationPlayer
 @onready var tree: AnimationTree = AnimationTree.new()
 
@@ -84,6 +92,10 @@ func _ready() -> void:
 	player.jumped.connect(_on_player_jumped)
 	player.landed.connect(_on_player_landed)
 	player.respawned.connect(_on_player_respawned)
+
+	# Each strip starts in sail space. The shader gives it a path by instance ID.
+	for i: int in streaks.multimesh.instance_count:
+		streaks.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
 
 	var skeleton: Skeleton3D = model.find_child("Skeleton3D")
 	fists = skeleton.get_node("Fists")
@@ -97,7 +109,7 @@ func _ready() -> void:
 	skeleton.add_child(hand)
 	hand.bone_name = "HandR"
 	right_hand = Node3D.new()
-	right_hand.position = Vector3.UP * PALM_DISTANCE
+	right_hand.position = ArmPoser.PALM_OFFSET
 	hand.add_child(right_hand)
 	add_modifiers(skeleton)
 
@@ -198,7 +210,7 @@ func _physics_process(delta: float) -> void:
 	var speed: float = 1.0
 	var lift: float = 0.0
 	var flipping: bool = flip_left > 0.0 and flip_left <= flip_time
-	arms.release()
+	arms.release(delta)
 	if roll_left > 0.0 or flipping:
 		# A jump during the roll starts right away, and he finishes turning in the air.
 		play(&"Tuck")
@@ -214,12 +226,14 @@ func _physics_process(delta: float) -> void:
 		speed = move_on_ground()
 	elif player.gliding and flip_left <= 0.0:
 		play(&"Glide")
-		# Hold the two low edges of the sail, clear of the hair.
-		if not throwing:
-			arms.point("R", Vector3(1.0, 0.8, 0.0), Vector3(0.4, 1.0, 0.0))
-		arms.point("L", Vector3(-1.0, 0.8, 0.0), Vector3(-0.4, 1.0, 0.0))
 	else:
 		play(&"JumpRise" if player.velocity.y > 0.0 else &"Fall")
+	if swinging or flipping or roll_left > 0.0 or celebrating:
+		# These actions need both hands immediately.
+		glide_draw = 0.0
+		sail.hide()
+	elif clip == &"Glide" or glide_draw > 0.0:
+		pose_glider(delta, throwing)
 	tree.set(&"parameters/speed/scale", speed)
 	if throwing and not was_throwing and roll_left <= 0.0:
 		tree.set(&"parameters/throw/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
@@ -227,7 +241,7 @@ func _physics_process(delta: float) -> void:
 
 	# Keep articulated hands for the entire throw, including the release while running.
 	var casting: bool = tree.get(&"parameters/throw/active") or tree.get(&"parameters/throw/request") == AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE
-	var running: bool = clip == &"Run" and not casting
+	var running: bool = clip == &"Run" and not casting and glide_draw <= 0.0
 	if fists.visible != running:
 		fists.visible = running
 		for hand in hands:
@@ -243,11 +257,6 @@ func _physics_process(delta: float) -> void:
 		expression = preload("res://player/face_jump.png")
 	if face.albedo_texture != expression:
 		face.albedo_texture = expression
-
-	# A somersault finishes before the sail opens, so the sail never turns upside down.
-	var open: float = 1.0 if player.gliding and flip_left <= 0.0 and roll_left <= 0.0 else 0.0
-	sail.scale = Vector3.ONE * maxf(lerpf(sail.scale.x, open, blend), 0.01)
-	sail.visible = sail.scale.x > 0.05
 
 	# Forward somersault or roll. Both end on a full turn, which looks the same as no turn.
 	var turned: float = 0.0
@@ -265,6 +274,53 @@ func _physics_process(delta: float) -> void:
 	bounce = move_toward(bounce, 0.0, delta * 4.0)
 	model.transform = Transform3D(turn, TUCK_PIVOT - turn * TUCK_PIVOT + Vector3.UP * lift)
 	model.scale = Vector3(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5)
+
+
+## Follow one path in either direction, even if the player changes their mind mid-draw.
+func pose_glider(delta: float, throwing: bool) -> void:
+	if clip == &"Glide":
+		glide_draw = minf(1.0, glide_draw + delta / glide_open_time)
+	else:
+		glide_draw = maxf(0.0, glide_draw - delta / glide_stow_time)
+	# Blend out the opening accent on a reversal. Stowing from full span stays gentle.
+	if glide_draw >= 1.0:
+		snap_weight = 0.0
+	else:
+		snap_weight = move_toward(snap_weight, glide_snap if clip == &"Glide" else 0.0, delta / 0.08)
+	var grab: float = smoothstep(0.0, 0.33, glide_draw)
+	var bundle: float = smoothstep(0.26, 0.42, glide_draw)
+	var pull_back: float = smoothstep(0.36, 0.56, glide_draw)
+	var overhead: float = smoothstep(0.72, 1.0, glide_draw)
+	var settle: float = smoothstep(0.83, 1.0, glide_draw)
+	# Lift the folded sail first. The grips spread just ahead of the tips, which
+	# sweep below level and spring back as the frame takes Dac's weight.
+	var lift: float = lerpf(smoothstep(0.41, 0.81, glide_draw), smoothstep(0.41, 0.68, glide_draw), snap_weight)
+	var spread: float = lerpf(smoothstep(0.59, 0.94, glide_draw), smoothstep(0.71, 0.87, glide_draw), snap_weight)
+	var unfold: float = lerpf(smoothstep(0.65, 0.93, glide_draw), smoothstep(0.75, 0.87, glide_draw), snap_weight)
+	var catch: float = snap_weight * smoothstep(0.77, 0.87, glide_draw) * (1.0 - smoothstep(0.87, 1.0, glide_draw))
+	sail.visible = bundle > 0.0
+	if glide_draw <= 0.0:
+		return
+	# Unpack away from the grasping palm so the handle doesn't slide through it.
+	var strap_x: float = 0.04 + 0.49 * 0.25 * (1.0 - bundle)
+	sail.position = Vector3(strap_x, 1.04, 0.22).lerp(Vector3(0.0, 1.92, 0.22), lift)
+	sail.position.z += 0.36 * pull_back - 0.58 * overhead
+	sail.position.y += 0.10 * catch - 0.12 * settle
+	sail.rotation.x = 0.85 * (1.0 - lift)
+	sail.scale = Vector3(0.25, 0.14, 0.16).lerp(Vector3.ONE, spread) * maxf(bundle, 0.01)
+	sail.scale.x *= 1.0 + 0.12 * catch
+	canopy.set_instance_shader_parameter(&"fold", 1.0 - unfold - 0.23 * catch)
+	# Keep the streams off the fabric until the wings settle into their flight shape.
+	streaks.visible = glide_draw > 0.9
+	streaks.set_instance_shader_parameter(&"airflow", smoothstep(0.9, 1.0, glide_draw))
+
+	# Let the throwing hand stay free. The other hand can draw the sail alone.
+	if not throwing:
+		arms.point("R", Vector3(1.0, 0.8, 0.0), Vector3(0.4, 1.0, 0.0))
+		arms.hold("R", sail.transform * Vector3(0.49, 0.08, 0.0), grab)
+	arms.point("L", Vector3(-1.0, 0.8, 0.0), Vector3(-0.4, 1.0, 0.0))
+	var catch_up: float = grab if throwing else smoothstep(0.29, 0.61, glide_draw)
+	arms.hold("L", sail.transform * Vector3(-0.49, 0.08, 0.0), catch_up)
 
 
 ## Picks standing, walking or running, and returns how fast to play it so the feet keep up with the floor.
@@ -337,6 +393,8 @@ func _on_player_landed(fall_speed: float) -> void:
 
 
 func _on_player_respawned() -> void:
+	glide_draw = 0.0
+	sail.hide()
 	bounce = 0.0
 	roll_left = 0.0
 	flip_left = 0.0

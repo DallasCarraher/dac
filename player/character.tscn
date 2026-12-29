@@ -5,6 +5,20 @@
 [ext_resource type="PackedScene" path="res://player/reef_glider.glb" id="3_glider"]
 [ext_resource type="Shader" path="res://player/day_ferry.gdshader" id="4_flutter"]
 [ext_resource type="Texture2D" path="res://player/reef_glider_0.png" id="5_sail"]
+[ext_resource type="Shader" path="res://player/wind_streaks.gdshader" id="6_wind"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wind"]
+shader = ExtResource("6_wind")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_streak"]
+material = SubResource("ShaderMaterial_wind")
+subdivide_depth = 32
+
+[sub_resource type="MultiMesh" id="MultiMesh_wind"]
+transform_format = 1
+instance_count = 2
+custom_aabb = AABB(-2, -0.5, -1, 4, 2, 4)
+mesh = SubResource("PlaneMesh_streak")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ferry"]
 shader = ExtResource("4_flutter")
@@ -21,5 +35,9 @@ visible = false
 
 [node name="DayFerry" parent="Sail" index="0"]
 material_override = SubResource("ShaderMaterial_ferry")
+
+[node name="WindStreaks" type="MultiMeshInstance3D" parent="Sail"]
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_wind")
 
 [editable path="Sail"]
