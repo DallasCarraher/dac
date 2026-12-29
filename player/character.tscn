@@ -3,6 +3,12 @@
 [ext_resource type="Script" path="res://player/character.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://player/island_hero.glb" id="2_hero"]
 [ext_resource type="PackedScene" path="res://player/reef_glider.glb" id="3_glider"]
+[ext_resource type="Shader" path="res://player/day_ferry.gdshader" id="4_flutter"]
+[ext_resource type="Texture2D" path="res://player/reef_glider_0.png" id="5_sail"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ferry"]
+shader = ExtResource("4_flutter")
+shader_parameter/sail = ExtResource("5_sail")
 
 [node name="Character" type="Node3D"]
 script = ExtResource("1_script")
@@ -12,3 +18,8 @@ script = ExtResource("1_script")
 [node name="Sail" parent="." instance=ExtResource("3_glider")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 visible = false
+
+[node name="DayFerry" parent="Sail" index="0"]
+material_override = SubResource("ShaderMaterial_ferry")
+
+[editable path="Sail"]
