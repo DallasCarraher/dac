@@ -21,6 +21,7 @@ var wanted: Dictionary[String, bool] = {"R": false, "L": false}
 var weight: Dictionary[String, float] = {"R": 0.0, "L": 0.0}
 var grip: Dictionary[String, Vector3] = {}
 var grip_weight: Dictionary[String, float] = {"R": 0.0, "L": 0.0}
+var player: Player
 
 
 ## Copies the closed hands out of a clip that has them, at `time` seconds.
@@ -76,6 +77,56 @@ func _process_modification_with_delta(delta: float) -> void:
 		for bone: int in fist:
 			if skeleton.get_bone_name(bone).ends_with(side):
 				turn(skeleton, bone, fist[bone], curl)
+	pose_attack(skeleton)
+
+
+# The floating limbs have no elbows or knees to constrain their reach.
+func pose_attack(skeleton: Skeleton3D) -> void:
+	var t: float = player.phase
+	match player.attack:
+		Player.Attack.PUNCH:
+			var weight_in: float = smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.62, 1.0, t))
+			var drive: float = smoothstep(0.16, 0.34, t) * (1.0 - smoothstep(0.52, 0.88, t))
+			var fist_at := Vector3(0.64, 1.08, 0.39).lerp(Vector3(0.72, 1.32, -1.1), drive)
+			place(skeleton, "HandR", fist_at, weight_in, 1.0 + 0.68 * drive)
+			place(skeleton, "HandL", Vector3(-0.5, 0.89, -0.54 + drive), weight_in)
+			place(skeleton, "FootR", Vector3(0.13, 0.28, 0.51), weight_in)
+			place(skeleton, "FootL", Vector3(-0.16, 0.22 + 0.19 * drive, -0.55), weight_in)
+		Player.Attack.KICK:
+			var extend: float = smoothstep(0.06, 0.25, t) * (1.0 - smoothstep(0.74, 0.96, t))
+			place(skeleton, "FootR", Vector3(1.24, 0.13, -0.22), extend, 1.35, -1.4)
+			place(skeleton, "FootL", Vector3(-0.19, 0.35, 0.23), extend)
+			place(skeleton, "HandL", Vector3(-0.88, 1.35, 0.21), extend)
+			place(skeleton, "HandR", Vector3(0.34, 1.18, -0.45), extend)
+		Player.Attack.THROW:
+			# Each follow-through sets up the next stroke on the opposite side.
+			var sweep: float = smoothstep(0.0, 0.82, t)
+			var side: float = (1.0 - 2.0 * sweep) * (-1.0 if player.backhand else 1.0)
+			var reach: float = sin(PI * sweep)
+			var amount: float = 1.0 - smoothstep(1.0, 1.7, t)
+			if not player.chaining:
+				amount *= smoothstep(0.0, 0.23, t)
+			# Lead with the fingertips rather than carrying the idle wrist through the arc.
+			aim(skeleton, "HandR", Vector3(0.65 * side, 0.18, -1.0).normalized(), amount)
+			place(skeleton, "HandR", Vector3(0.18 + side * 0.59, 1.06 + side * 0.2, -0.39 - 0.57 * reach), amount)
+			if player.character.glide_draw <= 0.0:
+				place(skeleton, "HandL", Vector3(-0.62, 0.78, -0.34 * side), amount)
+				if player.is_on_floor() and player.character.clip == &"Idle":
+					place(skeleton, "FootL", Vector3(-0.32, 0.24, -0.24), amount)
+					place(skeleton, "FootR", Vector3(0.31, 0.24, 0.19), amount)
+		Player.Attack.NONE:
+			if player.charge > 0.2:
+				var gather: float = smoothstep(0.2, 0.65, player.charge)
+				aim(skeleton, "HandR", Vector3.FORWARD, gather)
+				place(skeleton, "HandR", Vector3(0.6, 0.96, 0.16), gather)
+
+
+func place(skeleton: Skeleton3D, bone: String, at: Vector3, amount: float, size: float = 1.0, yaw: float = 0.0) -> void:
+	var index: int = skeleton.find_bone(bone)
+	var pose: Transform3D = skeleton.get_bone_global_pose(index)
+	pose.origin = pose.origin.lerp(at, amount)
+	pose.basis = Basis(Vector3.UP, yaw * amount) * pose.basis.scaled(Vector3.ONE * lerpf(1.0, size, amount))
+	skeleton.set_bone_global_pose(index, pose)
 
 
 # Bones point along their own Y axis.

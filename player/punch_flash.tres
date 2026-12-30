@@ -1,0 +1,10 @@
+[gd_resource type="QuadMesh" format=3]
+
+[ext_resource type="Shader" path="res://player/punch_flash.gdshader" id="1_flash"]
+
+[sub_resource type="ShaderMaterial" id="Material_flash"]
+shader = ExtResource("1_flash")
+
+[resource]
+material = SubResource("Material_flash")
+size = Vector2(2.2, 2.2)

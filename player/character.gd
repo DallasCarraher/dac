@@ -50,14 +50,14 @@ extends Node3D
 @export var hair_looseness: float = 0.3
 ## Wind blowing through his hair and clothes, in meters per second.
 @export var wind: Vector3 = Vector3.ZERO
+## Seconds for the punch sparks to spread and fade, excluding hit stop.
+@export_range(0.08, 0.4, 0.01) var impact_time: float = 0.18
 
 # The height he turns around in a somersault or roll, in meters above the feet.
 const TUCK_PIVOT: Vector3 = Vector3(0.0, 0.95, 0.0)
 # Clips that fill the whole body, one at a time.
 const BODY_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"JumpRise", &"Fall", &"Glide", &"Tuck", &"Land"]
 const LOOPING_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Fall", &"Glide", &"Tuck"]
-# The throw only moves the bones above these, so he can throw while running or in the air.
-const LOWER_BODY: Array[String] = ["Root", "Hips", "Thigh", "Shin", "Foot", "Toe", "Flap"]
 
 var clip: StringName = &""
 var flip_left: float = 0.0
@@ -67,7 +67,6 @@ var bounce: float = 0.0
 var land_left: float = 0.0
 var roll_left: float = 0.0
 var was_on_floor: bool = true
-var was_throwing: bool = false
 # Set by the results screen when a level is complete.
 var celebrating: bool = false
 var cheer_time: float = 0.0
@@ -81,6 +80,7 @@ var hands: Array[MeshInstance3D]
 
 @onready var player: Player = get_parent()
 @onready var model: Node3D = $Model
+@onready var crescent: MeshInstance3D = $KickTrail
 @onready var sail: Node3D = $Sail
 @onready var canopy: MeshInstance3D = $Sail/DayFerry
 @onready var streaks: MultiMeshInstance3D = $Sail/WindStreaks
@@ -92,6 +92,7 @@ func _ready() -> void:
 	player.jumped.connect(_on_player_jumped)
 	player.landed.connect(_on_player_landed)
 	player.respawned.connect(_on_player_respawned)
+	player.punch_connected.connect(_on_punch_connected)
 
 	# Each strip starts in sail space. The shader gives it a path by instance ID.
 	for i: int in streaks.multimesh.instance_count:
@@ -124,6 +125,7 @@ func add_modifiers(skeleton: Skeleton3D) -> void:
 	# Pose in step with the player, like the animation tree.
 	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
 	arms = ArmPoser.new()
+	arms.player = player
 	skeleton.add_child(arms)
 	# The hand is closed at the windup and opens on release.
 	arms.learn_fist(animations.get_animation(&"Throw"), 0.10)
@@ -135,7 +137,7 @@ func add_modifiers(skeleton: Skeleton3D) -> void:
 	skeleton.add_child(TrailingBone.new(self, "Fringe", 0.25, Vector3.ZERO, hair_looseness * 0.8))
 
 
-## Body clips cross-fade into each other and play at `speed`. The throw is layered on top of the upper body.
+## Body clips cross-fade into each other and play at `speed`.
 func build_tree() -> void:
 	var graph := AnimationNodeBlendTree.new()
 	var body := AnimationNodeTransition.new()
@@ -150,23 +152,7 @@ func build_tree() -> void:
 	graph.add_node(&"speed", AnimationNodeTimeScale.new())
 	graph.connect_node(&"speed", 0, &"body")
 
-	var throw := AnimationNodeOneShot.new()
-	throw.fadein_time = 0.05
-	throw.fadeout_time = 0.15
-	throw.filter_enabled = true
-	var throw_clip: Animation = animations.get_animation(&"Throw")
-	for track: int in throw_clip.get_track_count():
-		var path: NodePath = throw_clip.track_get_path(track)
-		var bone: String = path.get_subname(0)
-		if not LOWER_BODY.any(func(part: String) -> bool: return bone.begins_with(part)):
-			throw.set_filter_path(path, true)
-	var throw_node := AnimationNodeAnimation.new()
-	throw_node.animation = &"Throw"
-	graph.add_node(&"throw_clip", throw_node)
-	graph.add_node(&"throw", throw)
-	graph.connect_node(&"throw", 0, &"speed")
-	graph.connect_node(&"throw", 1, &"throw_clip")
-	graph.connect_node(&"output", 0, &"throw")
+	graph.connect_node(&"output", 0, &"speed")
 
 	tree.tree_root = graph
 	# Pose in step with the player, so the tether finds the hand where this tick put it.
@@ -181,7 +167,11 @@ func _physics_process(delta: float) -> void:
 	var facing_angle: float = atan2(-player.facing.x, -player.facing.z)
 	rotation.y = lerp_angle(rotation.y, facing_angle, 1.0 - exp(-delta / turn_lag))
 	var swinging: bool = player.energy_ball.state == EnergyBall.State.HOOKED
-	var throwing: bool = player.energy_ball.state != EnergyBall.State.READY and not swinging
+	var throwing: bool = player.attack == Player.Attack.THROW or player.charge > 0.2
+	var melee: bool = player.attack in [Player.Attack.PUNCH, Player.Attack.KICK]
+	if throwing or melee:
+		flip_left = 0.0
+		roll_left = 0.0
 	# Tilt around the point the tether pulls on, so the body stays in line with it.
 	var pull: Vector3 = Vector3.UP
 	if swinging:
@@ -211,7 +201,9 @@ func _physics_process(delta: float) -> void:
 	var lift: float = 0.0
 	var flipping: bool = flip_left > 0.0 and flip_left <= flip_time
 	arms.release(delta)
-	if roll_left > 0.0 or flipping:
+	if melee:
+		play(&"Idle")
+	elif roll_left > 0.0 or flipping:
 		# A jump during the roll starts right away, and he finishes turning in the air.
 		play(&"Tuck")
 	elif swinging:
@@ -228,20 +220,14 @@ func _physics_process(delta: float) -> void:
 		play(&"Glide")
 	else:
 		play(&"JumpRise" if player.velocity.y > 0.0 else &"Fall")
-	if swinging or flipping or roll_left > 0.0 or celebrating:
+	if melee or swinging or flipping or roll_left > 0.0 or celebrating:
 		# These actions need both hands immediately.
 		glide_draw = 0.0
 		sail.hide()
 	elif clip == &"Glide" or glide_draw > 0.0:
 		pose_glider(delta, throwing)
 	tree.set(&"parameters/speed/scale", speed)
-	if throwing and not was_throwing and roll_left <= 0.0:
-		tree.set(&"parameters/throw/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-	was_throwing = throwing
-
-	# Keep articulated hands for the entire throw, including the release while running.
-	var casting: bool = tree.get(&"parameters/throw/active") or tree.get(&"parameters/throw/request") == AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE
-	var running: bool = clip == &"Run" and not casting and glide_draw <= 0.0
+	var running: bool = melee or (clip == &"Run" and not throwing and glide_draw <= 0.0)
 	if fists.visible != running:
 		fists.visible = running
 		for hand in hands:
@@ -249,7 +235,7 @@ func _physics_process(delta: float) -> void:
 
 	# The throw takes priority even in midair. Squint only on impact, not through recovery.
 	var expression: Texture2D = resting_face
-	if casting:
+	if throwing or melee:
 		expression = preload("res://player/face_throw.png")
 	elif bounce < -0.18:
 		expression = preload("res://player/face_land.png")
@@ -271,6 +257,25 @@ func _physics_process(delta: float) -> void:
 	var turn := Basis(Vector3.RIGHT, -TAU * turned)
 	# Keep the soles anchored. The first pulse reverses briefly as he settles.
 	var stretch: float = squash * bounce * cos((1.0 - absf(bounce)) * PI)
+	var t: float = player.phase
+	crescent.visible = player.attack == Player.Attack.KICK and t > 0.16 and t < 0.94
+	if crescent.visible:
+		crescent.rotation.y = player.kick_angle()
+		crescent.set_instance_shader_parameter(&"phase", t)
+	if player.attack == Player.Attack.KICK:
+		turn = Basis(Vector3.UP, player.kick_angle()) * Basis(Vector3.BACK, 0.39 * sin(PI * t))
+		lift = 0.22 * sin(PI * t)
+	elif player.attack == Player.Attack.PUNCH:
+		var drive: float = smoothstep(0.16, 0.34, t) * (1.0 - smoothstep(0.56, 1.0, t))
+		var coil: float = sin(PI * minf(t / 0.3, 1.0))
+		turn = Basis(Vector3.UP, 0.45 * drive - 0.58 * coil) * Basis(Vector3.RIGHT, 0.18 * coil - 0.34 * drive)
+		stretch += 0.08 * drive - 0.17 * coil
+	elif player.attack == Player.Attack.THROW and glide_draw <= 0.0:
+		var twist: float = (smoothstep(0.02, 0.68, t) - 0.5) * (1.0 - smoothstep(1.0, 1.7, t))
+		if not player.chaining and t < 0.22:
+			twist *= smoothstep(0.0, 0.22, t)
+		turn = Basis(Vector3.UP, twist * (-0.94 if player.backhand else 0.94))
+		lift = -0.11 * sin(PI * minf(t, 1.0))
 	bounce = move_toward(bounce, 0.0, delta * 4.0)
 	model.transform = Transform3D(turn, TUCK_PIVOT - turn * TUCK_PIVOT + Vector3.UP * lift)
 	model.scale = Vector3(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5)
@@ -390,6 +395,19 @@ func _on_player_landed(fall_speed: float) -> void:
 	var drop: float = fall_speed * fall_speed / (2.0 * player.gravity)
 	if drop >= roll_min_drop and run_amount() >= 0.5:
 		roll_left = roll_time
+
+
+func _on_punch_connected(contact: Vector3) -> void:
+	# A lunge can catch more than one enemy. Leave each burst at its own contact point.
+	var flash := MeshInstance3D.new()
+	flash.mesh = preload("res://player/punch_flash.tres")
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flash.top_level = true
+	add_child(flash)
+	flash.global_position = contact
+	var tween: Tween = flash.create_tween()
+	tween.tween_method(func(age: float) -> void: flash.set_instance_shader_parameter(&"age", age), 0.0, 1.0, impact_time)
+	tween.tween_callback(flash.queue_free)
 
 
 func _on_player_respawned() -> void:

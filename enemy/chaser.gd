@@ -19,8 +19,11 @@ enum State { PATROL, ALERT, CHASE, RETURN }
 @export var chase_acceleration: float = 15.0
 ## How far from a platform's edge it stops, in meters.
 @export var edge_margin: float = 0.4
+## Time to land a follow-up hit before the chaser can move or hurt Dac again.
+@export_range(0.1, 1.5, 0.05) var stagger_time: float = 0.6
 
 var state: State = State.PATROL
+var stagger_left: float = 0.0
 var alert_left: float = 0.0
 var velocity: Vector3 = Vector3.ZERO
 
@@ -34,6 +37,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if stagger_left > 0.0:
+		stagger_left -= delta
+		if stagger_left <= 0.0:
+			monitoring = true
+		return
 	var distance: float = global_position.distance_to(player.global_position)
 	match state:
 		State.PATROL:
@@ -59,6 +67,22 @@ func _physics_process(delta: float) -> void:
 			elif global_position.distance_to(start) < 0.1:
 				patrolled = 0.0
 				state = State.PATROL
+
+
+func hit(direction: Vector3, damage: int = 1) -> void:
+	super(direction, damage)
+	if health <= 0:
+		return
+	# Lose the horns on the first hit. Keep the hurtbox available to the next sphere.
+	$Visual/LeftHorn.hide()
+	$Visual/RightHorn.hide()
+	monitoring = false
+	stagger_left = stagger_time
+	velocity = Vector3.ZERO
+	visual.position.y = visual_height
+	state = State.CHASE
+	body.scale = Vector3(1.3, 0.55, 1.3)
+	create_tween().tween_property(body, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func notice() -> void:

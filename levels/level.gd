@@ -53,6 +53,8 @@ func _on_goal_reached() -> void:
 	if finished:
 		return
 	finished = true
+	# Stop the attack before its animation clock freezes mid-strike.
+	player.cancel_attacks()
 	player.set_physics_process(false)
 	# He poses himself from his speed, so without this he would run in place.
 	player.velocity = Vector3.ZERO

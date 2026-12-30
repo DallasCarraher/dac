@@ -6,6 +6,14 @@
 [ext_resource type="Shader" path="res://player/day_ferry.gdshader" id="4_flutter"]
 [ext_resource type="Texture2D" path="res://player/reef_glider_0.png" id="5_sail"]
 [ext_resource type="Shader" path="res://player/wind_streaks.gdshader" id="6_wind"]
+[ext_resource type="Shader" path="res://player/kick_trail.gdshader" id="7_kick"]
+
+[sub_resource type="ShaderMaterial" id="Material_kick"]
+shader = ExtResource("7_kick")
+
+[sub_resource type="PlaneMesh" id="Mesh_kick"]
+material = SubResource("Material_kick")
+subdivide_depth = 40
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wind"]
 shader = ExtResource("6_wind")
@@ -28,6 +36,12 @@ shader_parameter/sail = ExtResource("5_sail")
 script = ExtResource("1_script")
 
 [node name="Model" parent="." instance=ExtResource("2_hero")]
+
+[node name="KickTrail" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+custom_aabb = AABB(-2, 0, -2, 4, 1.5, 4)
+mesh = SubResource("Mesh_kick")
 
 [node name="Sail" parent="." instance=ExtResource("3_glider")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)

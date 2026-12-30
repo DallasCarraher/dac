@@ -6,6 +6,7 @@ signal respawned
 signal jumped(chain: int)
 ## `fall_speed` is how fast the player hit the floor, in meters per second.
 signal landed(fall_speed: float)
+signal punch_connected(contact: Vector3)
 
 ## Run speed in meters per second.
 @export var speed: float = 6.0
@@ -54,6 +55,35 @@ signal landed(fall_speed: float)
 ## Landings slower than this are silent, in meters per second, so tiny drops don't tap.
 @export var land_sound_min_speed: float = 3.0
 
+@export_group("Combat")
+@export_range(0.2, 1.0) var punch_time: float = 0.33
+@export_range(0.2, 1.0) var kick_time: float = 0.56
+@export var lunge_distance: float = 2.25
+@export_range(1, 3) var kick_turns: int = 2
+## Seconds of slowed descent on the first spin of a jump.
+@export_range(0.0, 0.5, 0.01) var spin_hang_time: float = 0.24
+@export var punch_reach: float = 1.55
+@export var kick_radius: float = 1.85
+@export_range(0.12, 0.5) var throw_interval: float = 0.21
+@export_range(0.3, 2.0) var charge_time: float = 0.75
+## Seconds for Tide curl to turn into place on a new target.
+@export_range(0.05, 0.5, 0.01) var lock_turn_time: float = 0.2
+
+enum Attack { NONE, PUNCH, KICK, THROW }
+var marked_enemy: Enemy
+var lock_progress: float = 0.0
+var attack: Attack = Attack.NONE
+var phase: float = 0.0
+var struck: Array[Enemy] = []
+var spin_hang_left: float = 0.0
+var spin_hang_used: bool = false
+var queued_throw: bool = false
+var backhand: bool = false
+var chaining: bool = false
+var charging: bool = false
+var charge: float = 0.0
+var charged: bool = false
+
 # Where the energy tether pulls on the player, in meters above the feet.
 const GRIP_HEIGHT: float = 1.2
 
@@ -72,14 +102,95 @@ var facing: Vector3 = Vector3.FORWARD
 
 @onready var camera_arm: Node3D = $CameraArm
 @onready var energy_ball: EnergyBall = $EnergyBall
+@onready var target_marker: Sprite3D = $TargetMarker
 @onready var character: Character = $Character
 # Starts at the player's place in the level. Checkpoints move it.
 @onready var respawn_position: Vector3 = global_position
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if character.celebrating or energy_ball.ring or attack in [Attack.PUNCH, Attack.KICK]:
+		return
 	if event.is_action_pressed("attack"):
-		energy_ball.throw()
+		queued_throw = true
+		charging = Progress.has_ability("charge")
+	elif attack == Attack.NONE and (event.is_action_pressed("punch") or event.is_action_pressed("spin")):
+		attack = Attack.PUNCH if event.is_action_pressed("punch") else Attack.KICK
+		phase = 0.0
+		struck.clear()
+		if attack == Attack.KICK and not is_on_floor() and not spin_hang_used:
+			spin_hang_left = spin_hang_time
+			spin_hang_used = true
+		gliding = false
+		queued_throw = false
+		charging = false
+		charge = 0.0
+
+
+func advance_attack(delta: float) -> void:
+	if attack == Attack.PUNCH or attack == Attack.KICK:
+		phase += delta / (punch_time if attack == Attack.PUNCH else kick_time)
+		if phase >= 1.0:
+			spin_hang_left = 0.0
+			attack = Attack.NONE
+		return
+	if energy_ball.ring:
+		return
+	if charging:
+		if Input.is_action_pressed("attack"):
+			charge = minf(1.0, charge + delta / charge_time)
+		else:
+			charging = false
+			charged = charge >= 1.0
+			queued_throw = queued_throw or charged
+			charge = 0.0
+	# A tap fires immediately after the windup. Buffer one more through follow-through.
+	if queued_throw and (attack == Attack.NONE or phase >= 1.0):
+		chaining = attack == Attack.THROW
+		backhand = chaining and not backhand
+		attack = Attack.THROW
+		phase = 0.0
+		queued_throw = false
+	if attack == Attack.THROW:
+		var previous: float = phase
+		phase += delta / throw_interval
+		if previous < 0.34 and phase >= 0.34:
+			energy_ball.throw(charged)
+			charged = false
+			if energy_ball.ring:
+				charging = false
+				charge = 0.0
+				queued_throw = false
+		if phase >= 1.7:
+			attack = Attack.NONE
+
+
+func kick_angle() -> float:
+	return TAU * kick_turns * smoothstep(0.04, 0.96, phase)
+
+
+func strike() -> void:
+	var origin: Vector3 = global_position + Vector3.UP * 0.8
+	var right: Vector3 = facing.cross(Vector3.UP)
+	for enemy: Enemy in get_tree().get_nodes_in_group("enemies"):
+		var offset: Vector3 = enemy.center() - origin
+		if enemy in struck or absf(offset.y) > 0.95:
+			continue
+		if attack == Attack.PUNCH:
+			var forward: float = offset.dot(facing)
+			if forward < 0.0 or forward > punch_reach or absf(offset.dot(right)) > 0.8:
+				continue
+		elif offset.length() > kick_radius or offset.normalized().dot(right.rotated(Vector3.UP, kick_angle())) < 0.65:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(origin, enemy.center(), collision_mask, [get_rid()])
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		struck.append(enemy)
+		if attack == Attack.PUNCH:
+			punch_connected.emit(enemy.center() - facing * 0.5 + Vector3.UP * 0.18)
+		enemy.hit(facing if attack == Attack.PUNCH else offset.normalized())
+		energy_ball.freeze()
+		camera_arm.shake()
 
 
 func _physics_process(delta: float) -> void:
@@ -89,6 +200,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor():
 		flung = false
+		spin_hang_used = false
 		coyote_left = coyote_time
 		jump_chain_left -= delta
 		if jump_chain_left <= 0.0:
@@ -97,6 +209,10 @@ func _physics_process(delta: float) -> void:
 		coyote_left -= delta
 		var cut_jump: bool = velocity.y > 0.0 and not flung and not Input.is_action_pressed("jump")
 		velocity.y -= (jump_release_gravity if cut_jump else gravity) * delta
+		# Keep the normal jump height. Catch the fall, never lift him or stack stalls.
+		if attack == Attack.KICK and spin_hang_left > 0.0 and velocity.y < 0.0:
+			velocity.y = maxf(velocity.y, -0.65)
+			spin_hang_left -= delta
 		if gliding and velocity.y < -glide_fall_speed:
 			# Cancel gravity too, so he sinks at a steady speed.
 			velocity.y = move_toward(velocity.y, -glide_fall_speed, (gravity + glide_braking) * delta)
@@ -122,7 +238,7 @@ func _physics_process(delta: float) -> void:
 		jumps_chained = (jumps_chained + 1) % heights.size()
 		# Only drains on the ground, so it measures the time since landing.
 		jump_chain_left = jump_chain_time
-	elif jump_pressed and Progress.has_ability("glide"):
+	elif jump_pressed and Progress.has_ability("glide") and attack not in [Attack.PUNCH, Attack.KICK]:
 		# Close to the floor the press is an early jump instead. Gliding would delay that landing past the buffer.
 		var reach: float = maxf((-velocity.y + gravity * jump_buffer_time / 2.0) * jump_buffer_time, 0.0)
 		gliding = not test_move(global_transform, Vector3.DOWN * reach)
@@ -130,8 +246,10 @@ func _physics_process(delta: float) -> void:
 		gliding = false
 
 	var input: Vector2 = move_input()
-	if not input.is_zero_approx():
+	if not input.is_zero_approx() and (attack != Attack.PUNCH or phase == 0.0):
 		facing = Vector3(input.x, 0.0, input.y).normalized()
+	var previous_phase: float = phase
+	advance_attack(delta)
 	var rate: float
 	if is_on_floor():
 		rate = ground_deceleration if input.is_zero_approx() else ground_acceleration
@@ -140,12 +258,34 @@ func _physics_process(delta: float) -> void:
 	var run: Vector2 = Vector2(velocity.x, velocity.z).move_toward(input * speed + carried, rate * delta)
 	velocity.x = run.x
 	velocity.z = run.y
+	# Only add the dash for this slide. It must not become permanent air speed.
+	var lunging: bool = attack == Attack.PUNCH and is_on_floor() and phase < 0.75
+	if lunging:
+		var step: float = smoothstep(0.14, 0.67, phase) - smoothstep(0.14, 0.67, previous_phase)
+		velocity.x = facing.x * lunge_distance * step / delta
+		velocity.z = facing.z * lunge_distance * step / delta
 
 	# Moving onto the floor clears both of these, so read them first.
 	var was_airborne: bool = not is_on_floor()
 	var fall_speed: float = -velocity.y
 	var platform: Vector3 = get_platform_velocity()
 	move_and_slide()
+	if lunging:
+		velocity.x = run.x
+		velocity.z = run.y
+	if (attack == Attack.PUNCH and phase >= 0.22 and phase <= 0.62) or (attack == Attack.KICK and phase >= 0.16 and phase <= 0.83):
+		strike()
+	var enemy: Enemy = null if energy_ball.ring else energy_ball.aim_target() as Enemy
+	if enemy != marked_enemy:
+		marked_enemy = enemy
+		lock_progress = 0.0
+	target_marker.visible = enemy != null
+	if enemy:
+		lock_progress = minf(lock_progress + delta / lock_turn_time, 1.0)
+		var turn: float = -TAU * 0.25 * (1.0 - lock_progress) ** 2
+		# Face the camera manually because billboarding would discard the curl's rotation.
+		target_marker.global_basis = camera_arm.global_basis * Basis(Vector3.BACK, turn)
+		target_marker.global_position = enemy.center() + Vector3.UP * (1.32 + 0.06 * sin(energy_ball.age * 8.0))
 	if not was_airborne and not is_on_floor():
 		# Godot adds the platform's velocity on leaving. Steer around it, or air deceleration would brake it away.
 		carried = Vector2(platform.x, platform.z)
@@ -173,6 +313,7 @@ func grip() -> Vector3:
 
 ## Called by the energy ball when it grabs a ring.
 func start_swing() -> void:
+	attack = Attack.NONE
 	tether_length = maxf(grip().distance_to(energy_ball.global_position), swing_length)
 	gliding = false
 	carried = Vector2.ZERO
@@ -229,6 +370,19 @@ func respawn() -> void:
 	jumps_chained = 0
 	gliding = false
 	flung = false
+	spin_hang_used = false
 	camera_arm.snap_to_player()
-	energy_ball.reset()
+	cancel_attacks()
 	respawned.emit()
+
+
+func cancel_attacks() -> void:
+	marked_enemy = null
+	target_marker.hide()
+	attack = Attack.NONE
+	spin_hang_left = 0.0
+	queued_throw = false
+	charging = false
+	charge = 0.0
+	charged = false
+	energy_ball.reset()

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
 [ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
 [ext_resource type="PackedScene" path="res://enemy/chaser.tscn" id="chaser"]
+[ext_resource type="PackedScene" path="res://enemy/flyer.tscn" id="flyer"]
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
 [ext_resource type="PackedScene" path="res://swing_ring/swing_ring.tscn" id="swing_ring"]
 [ext_resource type="PackedScene" path="res://moving_platform/moving_platform.tscn" id="moving_platform"]
@@ -143,6 +144,10 @@ patrol_distance = 2.0
 [node name="Chaser" parent="." instance=ExtResource("chaser")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.6, -39)
 patrol_distance = 3.0
+
+[node name="Flyer" parent="." instance=ExtResource("flyer")]
+position = Vector3(6, 11.35, -46)
+patrol_distance = 3.5
 
 [node name="Checkpoint" parent="." instance=ExtResource("checkpoint")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.75, 5, -18.25)

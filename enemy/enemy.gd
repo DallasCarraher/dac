@@ -1,6 +1,8 @@
 class_name Enemy
 extends Area3D
-## Patrols from side to side. Touching it sends the player back; the energy ball defeats it.
+## Patrols from side to side. Touching it sends the player back.
+
+@export_range(1, 10) var health: int = 1
 
 ## How far it walks to each side of where it is placed, in meters.
 @export var patrol_distance: float = 2.5
@@ -45,18 +47,25 @@ func center() -> Vector3:
 	return visual.global_position
 
 
-func hit(direction: Vector3) -> void:
+func hit(direction: Vector3, damage: int = 1) -> void:
+	if not is_in_group("enemies"):
+		return
+	health -= damage
+	$HitSound.play()
+	if health > 0:
+		return
 	# Stop being an enemy at once, so it can't be hit twice or hurt the player while it tumbles.
 	remove_from_group("enemies")
 	set_physics_process(false)
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 
-	$HitSound.play()
 	var flash: StandardMaterial3D = StandardMaterial3D.new()
 	flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	body.material_override = flash
 	var away: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+	if away.is_zero_approx():
+		away = Vector3.FORWARD
 	var spin_axis: Vector3 = Vector3.UP.cross(away).normalized()
 	var landing: Vector3 = visual.global_position + away * knockback_distance + Vector3.UP * knockback_height
 
@@ -79,5 +88,5 @@ func spin(angle: float, from: Basis, axis: Vector3) -> void:
 
 
 func _on_body_entered(other: Node3D) -> void:
-	if other is Player:
+	if other is Player and is_in_group("enemies"):
 		other.respawn()

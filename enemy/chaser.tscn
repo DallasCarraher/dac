@@ -13,6 +13,7 @@ height = 0.45
 
 [node name="Chaser" unique_id=1190225529 instance=ExtResource("1_enemy")]
 script = ExtResource("2_chaser")
+health = 2
 
 [node name="Body" parent="Visual" parent_id_path=PackedInt32Array(54648150) index="0" unique_id=1878665499]
 surface_material_override/0 = SubResource("Material_chaser")

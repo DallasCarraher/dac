@@ -42,7 +42,9 @@ if no task started, remove the empty directory before retrying.
 | Turn the camera | Mouse | Right stick |
 | Jump | Space | Bottom face button |
 | Glide, once unlocked | Press Space again in the air and hold | Same with the bottom face button |
-| Throw the energy ball | Left mouse button | Left face button |
+| Lunging punch | F | Square (left) |
+| Spin kick | E | Triangle (top) |
+| Throw a sphere, tap repeatedly to chain | Left mouse button | Circle (right) |
 | Swing, once unlocked | Throw at a ring, then jump to let go | Same |
 | Pause | Escape | Start |
 
@@ -58,7 +60,11 @@ The game plays from start to finish:
 - Two unlockable abilities. The glide is near the top of level 2 and reaches an island in level 1.
   The ring swing is on that island and opens three more collectibles in each level. Neither is
   needed to finish.
-- Two enemies, one that patrols and one that chases, and an energy ball to deal with them.
+- Patrollers and winged flyers take one hit. Chasers lose their horns on the first hit and fall on
+  the second. Punch, spin kick or throw silver spheres. Spheres home in on the nearest unobstructed
+  enemy ahead, including targets above Dac. The `ricochet` and `charge` upgrades are available for testing
+  through `Progress.unlock_ability()` but don't have level pickups yet. Hold the throw button after
+  the first shot and release at full charge for triple damage.
 - Saved progress, a pause menu, volume sliders, sounds and music.
 
 Still placeholder: the shapes of the levels, enemies, collectibles and goals, and all music.

@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" path="res://enemy/flyer.gd" id="2_flyer"]
+
+[sub_resource type="StandardMaterial3D" id="Material_body"]
+albedo_color = Color(0.04, 0.68, 0.63, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_wing"]
+albedo_color = Color(0.87, 1, 0.98, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_feather"]
+material = SubResource("Material_wing")
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Material_beak"]
+albedo_color = Color(1, 0.54, 0.04, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_beak"]
+material = SubResource("Material_beak")
+top_radius = 0.0
+bottom_radius = 0.18
+height = 0.38
+radial_segments = 6
+
+[node name="Flyer" instance=ExtResource("1_enemy")]
+script = ExtResource("2_flyer")
+patrol_speed = 3.2
+
+[node name="Body" parent="Visual" index="0"]
+surface_material_override/0 = SubResource("Material_body")
+
+[node name="Beak" type="MeshInstance3D" parent="Visual" index="4"]
+position = Vector3(0, -0.04, -0.7)
+rotation = Vector3(-1.57, 0, 0)
+mesh = SubResource("Mesh_beak")
+
+[node name="RightWing" type="Node3D" parent="Visual" index="5"]
+position = Vector3(0.44, 0.08, 0)
+
+[node name="Primary" type="MeshInstance3D" parent="Visual/RightWing"]
+position = Vector3(0.49, 0.08, 0)
+rotation = Vector3(0, -0.2, 0.22)
+scale = Vector3(1.26, 0.14, 0.5)
+mesh = SubResource("Mesh_feather")
+
+[node name="Secondary" type="MeshInstance3D" parent="Visual/RightWing"]
+position = Vector3(0.35, -0.1, 0.19)
+rotation = Vector3(0, -0.4, -0.14)
+scale = Vector3(1.04, 0.14, 0.46)
+mesh = SubResource("Mesh_feather")
+
+[node name="LeftWing" type="Node3D" parent="Visual" index="6"]
+position = Vector3(-0.44, 0.08, 0)
+
+[node name="Primary" type="MeshInstance3D" parent="Visual/LeftWing"]
+position = Vector3(-0.49, 0.08, 0)
+rotation = Vector3(0, 0.2, -0.22)
+scale = Vector3(1.26, 0.14, 0.5)
+mesh = SubResource("Mesh_feather")
+
+[node name="Secondary" type="MeshInstance3D" parent="Visual/LeftWing"]
+position = Vector3(-0.35, -0.1, 0.19)
+rotation = Vector3(0, 0.4, 0.14)
+scale = Vector3(1.04, 0.14, 0.46)
+mesh = SubResource("Mesh_feather")
