@@ -1,6 +1,6 @@
 class_name Enemy
 extends Area3D
-## Patrols from side to side. Touching it sends the player back.
+## Patrols from side to side. Touching it costs one health segment.
 
 @export_range(1, 10) var health: int = 1
 
@@ -89,4 +89,4 @@ func spin(angle: float, from: Basis, axis: Vector3) -> void:
 
 func _on_body_entered(other: Node3D) -> void:
 	if other is Player and is_in_group("enemies"):
-		other.respawn()
+		other.take_hit()

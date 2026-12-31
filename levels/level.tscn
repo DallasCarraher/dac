@@ -6,6 +6,10 @@
 [ext_resource type="Script" path="res://levels/level.gd" id="level"]
 [ext_resource type="PackedScene" path="res://menu/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="player"]
+[ext_resource type="Texture2D" path="res://levels/island_wave.svg" id="wave"]
+[ext_resource type="Texture2D" path="res://levels/sunrise.svg" id="sunrise"]
+[ext_resource type="Texture2D" path="res://collectible/whorl.png" id="whorl"]
+[ext_resource type="Script" path="res://levels/health_bar.gd" id="health"]
 
 [sub_resource type="Environment" id="Environment_level"]
 background_mode = 1
@@ -47,13 +51,52 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 3)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=2120971792]
 
-[node name="Count" type="Label" parent="HUD" unique_id=1032532377]
-offset_left = 24.0
-offset_top = 16.0
-offset_right = 224.0
-offset_bottom = 72.0
-theme_override_font_sizes/font_size = 40
-theme_override_colors/font_color = Color(0, 0, 0, 1)
+[node name="Counter" type="Control" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -272.0
+offset_bottom = 112.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Sunrise" type="Sprite2D" parent="HUD/Counter"]
+visible = false
+position = Vector2(137, 26)
+texture = ExtResource("sunrise")
+
+[node name="Wave" type="Sprite2D" parent="HUD/Counter"]
+position = Vector2(138, 66)
+texture = ExtResource("wave")
+
+[node name="Whorl" type="Sprite2D" parent="HUD/Counter"]
+position = Vector2(56, 63)
+scale = Vector2(0.84, 0.84)
+texture = ExtResource("whorl")
+hframes = 6
+vframes = 6
+
+[node name="Count" type="Label" parent="HUD/Counter" unique_id=1032532377]
+layout_mode = 0
+offset_left = 91.0
+offset_top = 39.0
+offset_right = 192.0
+offset_bottom = 87.0
+theme_override_font_sizes/font_size = 31
+theme_override_colors/font_color = Color(1, 0.953, 0.796, 1)
+theme_override_colors/font_outline_color = Color(1, 0.953, 0.796, 1)
+theme_override_constants/outline_size = 1
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Health" type="Control" parent="HUD" node_paths=PackedStringArray("player")]
+offset_left = 99.0
+offset_top = 21.0
+offset_right = 299.0
+offset_bottom = 105.0
+mouse_filter = 2
+script = ExtResource("health")
+player = NodePath("../../Player")
 
 [node name="Message" type="Label" parent="HUD" unique_id=925941404]
 visible = false

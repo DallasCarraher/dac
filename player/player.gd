@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody3D
 
 signal respawned
+signal health_changed
 ## `chain` is 1 for a normal jump, and 2 or 3 for chained ones.
 signal jumped(chain: int)
 ## `fall_speed` is how fast the player hit the floor, in meters per second.
@@ -56,6 +57,9 @@ signal punch_connected(contact: Vector3)
 @export var land_sound_min_speed: float = 3.0
 
 @export_group("Combat")
+@export_range(1, 8) var max_health: int = 3
+## Seconds to escape a touching enemy before it can hurt Dac again.
+@export_range(0.2, 3.0, 0.05) var hurt_grace: float = 1.25
 @export_range(0.2, 1.0) var punch_time: float = 0.33
 @export_range(0.2, 1.0) var kick_time: float = 0.56
 @export var lunge_distance: float = 2.25
@@ -99,8 +103,10 @@ var flung: bool = false
 var carried: Vector2 = Vector2.ZERO
 # Level direction the player last moved in. The energy ball flies this way.
 var facing: Vector3 = Vector3.FORWARD
+var immunity_left: float = 0.0
 
 @onready var camera_arm: Node3D = $CameraArm
+@onready var health: int = max_health
 @onready var energy_ball: EnergyBall = $EnergyBall
 @onready var target_marker: Sprite3D = $TargetMarker
 @onready var character: Character = $Character
@@ -194,6 +200,14 @@ func strike() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if immunity_left > 0.0:
+		immunity_left -= delta
+		if immunity_left <= 0.0:
+			# A chaser can stay in contact without triggering body_entered again.
+			for enemy: Enemy in get_tree().get_nodes_in_group("enemies"):
+				if enemy.monitoring and enemy.overlaps_body(self):
+					take_hit()
+					break
 	if energy_ball.state == EnergyBall.State.HOOKED:
 		swing(delta)
 		return
@@ -360,7 +374,22 @@ func jump_off_ring() -> void:
 	jumped.emit(1)
 
 
+func take_hit() -> void:
+	if immunity_left > 0.0 or not is_physics_processing():
+		return
+	health -= 1
+	health_changed.emit()
+	if health == 0:
+		respawn()
+		return
+	immunity_left = hurt_grace
+	camera_arm.shake()
+
+
 func respawn() -> void:
+	health = max_health
+	immunity_left = hurt_grace
+	health_changed.emit()
 	$DeathSound.play()
 	global_position = respawn_position
 	velocity = Vector3.ZERO

@@ -2,16 +2,7 @@
 
 [ext_resource type="Script" path="res://collectible/collectible.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://collectible/collect.ogg" id="collectsound"]
-
-[sub_resource type="StandardMaterial3D" id="Material_main"]
-albedo_color = Color(1, 0.8, 0.1, 1)
-emission_enabled = true
-emission = Color(1, 0.8, 0.1, 1)
-emission_energy_multiplier = 0.4
-
-[sub_resource type="PrismMesh" id="Mesh_main"]
-material = SubResource("Material_main")
-size = Vector3(0.5, 0.5, 0.2)
+[ext_resource type="Texture2D" path="res://collectible/whorl.png" id="whorl"]
 
 [sub_resource type="SphereShape3D" id="Shape_main"]
 radius = 0.6
@@ -24,8 +15,13 @@ stream_0/stream = ExtResource("collectsound")
 [node name="Collectible" type="Area3D" unique_id=948853657]
 script = ExtResource("1_script")
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1990518706]
-mesh = SubResource("Mesh_main")
+[node name="Whorl" type="Sprite3D" parent="."]
+cast_shadow = 0
+billboard = 1
+pixel_size = 0.00925
+texture = ExtResource("whorl")
+hframes = 6
+vframes = 6
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=133688023]
 shape = SubResource("Shape_main")

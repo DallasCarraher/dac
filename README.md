@@ -55,8 +55,10 @@ running start.
 
 The game plays from start to finish:
 
-- Two levels, each with 18 collectibles, at least one checkpoint and a goal, between a title screen and a
-  results screen.
+- Two levels, each with 18 Whorls, at least one checkpoint and a goal. A sunrise appears over
+  the counter when you find all 18. Collected Whorls stay collected through respawns.
+- Heartleaf shows Dac's health as three red petals. Enemy contact darkens one, with 1.25 seconds to get clear.
+  Losing the last segment, falling into a pit or touching a hazard respawns him at full health.
 - Two unlockable abilities. The glide is near the top of level 2 and reaches an island in level 1.
   The ring swing is on that island and opens three more collectibles in each level. Neither is
   needed to finish.
@@ -67,14 +69,14 @@ The game plays from start to finish:
   the first shot and release at full charge for triple damage.
 - Saved progress, a pause menu, volume sliders, sounds and music.
 
-Still placeholder: the shapes of the levels, enemies, collectibles and goals, and all music.
+Still placeholder: the shapes of the levels, enemies and goals, and all music.
 The glide, swing and celebration pose the arms from code.
 
 ## What's next
 
 1. A short story that ties the levels and abilities together. To start on it, paste
    [the story prompt](story/story_prompt.md) into a new thread.
-2. Art for the levels, enemies and collectibles.
+2. Art for the levels and enemies.
 3. Original music by Dallas.
 4. A release on itch.io.
 

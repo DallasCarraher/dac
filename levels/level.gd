@@ -10,12 +10,14 @@ var collected: int = 0
 var total: int = 0
 var finished: bool = false
 var can_continue: bool = false
+var pickup_flash: Tween
 
 # The name this level is saved under, such as "level_1".
 @onready var level_name: String = scene_file_path.get_file().get_basename()
 @onready var player: Player = $Player
 @onready var goal: Goal = $Goal
-@onready var count_label: Label = $HUD/Count
+@onready var count_label: Label = $HUD/Counter/Count
+@onready var whorl: Sprite2D = $HUD/Counter/Whorl
 @onready var message_label: Label = $HUD/Message
 
 
@@ -39,7 +41,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func update_count() -> void:
-	count_label.text = "%d / %d" % [collected, total]
+	count_label.text = "%d/%d" % [collected, total]
+	$HUD/Counter/Sunrise.visible = total > 0 and collected == total
 
 
 func _on_collected(collectible: String) -> void:
@@ -47,6 +50,13 @@ func _on_collected(collectible: String) -> void:
 	Progress.add_collected(level_name, collectible)
 	collected += 1
 	update_count()
+	if pickup_flash:
+		pickup_flash.kill()
+	whorl.scale = Vector2.ONE * 1.05
+	whorl.modulate = Color(1.4, 1.6, 2.0)
+	pickup_flash = create_tween().set_parallel()
+	pickup_flash.tween_property(whorl, "scale", Vector2.ONE * 0.84, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pickup_flash.tween_property(whorl, "modulate", Color.WHITE, 0.22)
 
 
 func _on_goal_reached() -> void:
