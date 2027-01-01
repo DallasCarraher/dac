@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://player/reef_glider_0.png" id="5_sail"]
 [ext_resource type="Shader" path="res://player/wind_streaks.gdshader" id="6_wind"]
 [ext_resource type="Shader" path="res://player/kick_trail.gdshader" id="7_kick"]
+[ext_resource type="PackedScene" path="res://player/salamander.glb" id="8_friend"]
 
 [sub_resource type="ShaderMaterial" id="Material_kick"]
 shader = ExtResource("7_kick")
@@ -36,6 +37,8 @@ shader_parameter/sail = ExtResource("5_sail")
 script = ExtResource("1_script")
 
 [node name="Model" parent="." instance=ExtResource("2_hero")]
+
+[node name="Salamander" parent="." instance=ExtResource("8_friend")]
 
 [node name="KickTrail" type="MeshInstance3D" parent="."]
 visible = false

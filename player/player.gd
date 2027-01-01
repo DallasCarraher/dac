@@ -10,15 +10,17 @@ signal landed(fall_speed: float)
 signal punch_connected(contact: Vector3)
 
 ## Run speed in meters per second.
-@export var speed: float = 6.0
+@export var speed: float = 7.2
 ## How fast the player gains speed or turns on the ground, in meters per second squared.
-@export var ground_acceleration: float = 40.0
+@export var ground_acceleration: float = 60.0
+## Extra braking when steering against the current run, strongest on a full reversal.
+@export var turn_braking: float = 48.0
 ## How fast the player stops on the ground when there is no input.
-@export var ground_deceleration: float = 50.0
+@export var ground_deceleration: float = 72.0
 ## How fast the player gains speed or turns in the air. Lower means more committed jumps.
-@export var air_acceleration: float = 20.0
+@export var air_acceleration: float = 32.0
 ## How fast the player loses speed in the air when there is no input.
-@export var air_deceleration: float = 10.0
+@export var air_deceleration: float = 14.0
 ## Height in meters of a jump with the button held all the way up.
 @export var jump_height: float = 2.0
 ## Height in meters of a second jump made soon after landing the first.
@@ -30,9 +32,9 @@ signal punch_connected(contact: Vector3)
 ## How long after landing a jump still continues the chain, in seconds. 0 turns chaining off.
 @export var jump_chain_time: float = 0.2
 ## Downward acceleration in meters per second squared. Real gravity is 9.8, which feels floaty.
-@export var gravity: float = 25.0
+@export var gravity: float = 36.0
 ## Gravity while still rising after the jump button is released. Higher makes a tap jump lower.
-@export var jump_release_gravity: float = 80.0
+@export var jump_release_gravity: float = 115.0
 ## How long after running off a ledge the player can still jump, in seconds. 0 turns it off.
 @export var coyote_time: float = 0.1
 ## How long before landing a jump press still counts, in seconds. 0 turns it off.
@@ -41,6 +43,8 @@ signal punch_connected(contact: Vector3)
 @export var glide_fall_speed: float = 2.0
 ## How fast opening the glide slows a fall, in meters per second squared. Higher catches him more sharply.
 @export var glide_braking: float = 60.0
+## Gravity on the tether and after release, independent of running jump timing.
+@export var swing_gravity: float = 25.0
 ## How far below a ring the player swings, in meters. Longer swings are wider and slower.
 @export var swing_length: float = 3.5
 ## How fast the player is pulled up to that distance after grabbing a ring, in meters per second.
@@ -99,6 +103,9 @@ var gliding: bool = false
 var tether_length: float = 0.0
 # True from jumping off a ring until landing, so letting go of the button doesn't cut the leap short like a jump.
 var flung: bool = false
+var fall_gravity: float:
+	get:
+		return swing_gravity if flung else gravity
 # Sideways velocity gained from a moving platform or a swing, on top of running. Kept until landing.
 var carried: Vector2 = Vector2.ZERO
 # Level direction the player last moved in. The energy ball flies this way.
@@ -222,14 +229,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		coyote_left -= delta
 		var cut_jump: bool = velocity.y > 0.0 and not flung and not Input.is_action_pressed("jump")
-		velocity.y -= (jump_release_gravity if cut_jump else gravity) * delta
+		velocity.y -= (jump_release_gravity if cut_jump else fall_gravity) * delta
 		# Keep the normal jump height. Catch the fall, never lift him or stack stalls.
 		if attack == Attack.KICK and spin_hang_left > 0.0 and velocity.y < 0.0:
 			velocity.y = maxf(velocity.y, -0.65)
 			spin_hang_left -= delta
 		if gliding and velocity.y < -glide_fall_speed:
 			# Cancel gravity too, so he sinks at a steady speed.
-			velocity.y = move_toward(velocity.y, -glide_fall_speed, (gravity + glide_braking) * delta)
+			velocity.y = move_toward(velocity.y, -glide_fall_speed, (fall_gravity + glide_braking) * delta)
 
 	var jump_pressed: bool = Input.is_action_just_pressed("jump")
 	if jump_pressed:
@@ -254,7 +261,7 @@ func _physics_process(delta: float) -> void:
 		jump_chain_left = jump_chain_time
 	elif jump_pressed and Progress.has_ability("glide") and attack not in [Attack.PUNCH, Attack.KICK]:
 		# Close to the floor the press is an early jump instead. Gliding would delay that landing past the buffer.
-		var reach: float = maxf((-velocity.y + gravity * jump_buffer_time / 2.0) * jump_buffer_time, 0.0)
+		var reach: float = maxf((-velocity.y + fall_gravity * jump_buffer_time / 2.0) * jump_buffer_time, 0.0)
 		gliding = not test_move(global_transform, Vector3.DOWN * reach)
 	if is_on_floor() or not Input.is_action_pressed("jump"):
 		gliding = false
@@ -264,12 +271,14 @@ func _physics_process(delta: float) -> void:
 		facing = Vector3(input.x, 0.0, input.y).normalized()
 	var previous_phase: float = phase
 	advance_attack(delta)
+	var run := Vector2(velocity.x, velocity.z)
 	var rate: float
 	if is_on_floor():
 		rate = ground_deceleration if input.is_zero_approx() else ground_acceleration
+		rate += turn_braking * maxf(0.0, -run.normalized().dot(input))
 	else:
 		rate = air_deceleration if input.is_zero_approx() else air_acceleration
-	var run: Vector2 = Vector2(velocity.x, velocity.z).move_toward(input * speed + carried, rate * delta)
+	run = run.move_toward(input * speed + carried, rate * delta)
 	velocity.x = run.x
 	velocity.z = run.y
 	# Only add the dash for this slide. It must not become permanent air speed.
@@ -342,7 +351,7 @@ func swing(delta: float) -> void:
 		jump_off_ring()
 		return
 
-	velocity.y -= gravity * delta
+	velocity.y -= swing_gravity * delta
 	var input: Vector2 = move_input()
 	# Only push along with the swing, like on a playground swing, so simply holding forward builds it up.
 	if input.dot(Vector2(velocity.x, velocity.z)) >= 0.0:

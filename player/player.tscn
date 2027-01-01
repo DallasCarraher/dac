@@ -41,11 +41,11 @@ shape = SubResource("Shape_body")
 [node name="CameraArm" type="SpringArm3D" parent="." unique_id=1507744821]
 transform = Transform3D(1, 0, 0, 0, 0.9063078, 0.42261827, 0, -0.42261827, 0.9063078, 0, 1.5, 0)
 shape = SubResource("Shape_camera")
-spring_length = 6.0
+spring_length = 3.0
 script = ExtResource("2_camera")
 
 [node name="Camera" type="Camera3D" parent="CameraArm" unique_id=2133231771]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 
 [node name="EnergyBall" parent="." unique_id=1184206337 instance=ExtResource("3_ball")]
 

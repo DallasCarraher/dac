@@ -9,11 +9,13 @@ extends Node3D
 ## Below this share of full speed he walks instead of running, from 0 to 1.
 @export var walk_below: float = 0.5
 ## How long turning toward a new direction takes to catch up, in seconds.
-@export var turn_lag: float = 0.06
+@export var turn_lag: float = 0.04
+## Limit the first frame of a sharp reversal so the body turns instead of snapping.
+@export var turn_degrees_per_second: float = 1350.0
 ## How long leaning along the tether takes to catch up, in seconds. Higher looks softer.
 @export var pose_lag: float = 0.04
 ## How long one animation takes to blend into the next, in seconds.
-@export var blend_time: float = 0.12
+@export var blend_time: float = 0.085
 ## Seconds to grab the folded glider, lift it and spread the sail. Braking starts immediately.
 @export_range(0.1, 0.8, 0.01) var glide_open_time: float = 0.56
 ## How strongly the wings snap out and flex past level as the sail catches air.
@@ -112,6 +114,14 @@ func _ready() -> void:
 	right_hand = Node3D.new()
 	right_hand.position = ArmPoser.PALM_OFFSET
 	hand.add_child(right_hand)
+	# RightPerch in the companion rig already contains the fitted Spine-local pose.
+	var perch := BoneAttachment3D.new()
+	skeleton.add_child(perch)
+	perch.bone_name = "Spine"
+	var companion: AnimationPlayer = $Salamander/AnimationPlayer
+	$Salamander.reparent(perch, false)
+	companion.get_animation(&"HoldOn").loop_mode = Animation.LOOP_LINEAR
+	companion.play(&"HoldOn")
 	add_modifiers(skeleton)
 
 	for looping: StringName in LOOPING_CLIPS:
@@ -165,7 +175,9 @@ func build_tree() -> void:
 func _physics_process(delta: float) -> void:
 	var blend: float = 1.0 - exp(-delta / pose_lag)
 	var facing_angle: float = atan2(-player.facing.x, -player.facing.z)
-	rotation.y = lerp_angle(rotation.y, facing_angle, 1.0 - exp(-delta / turn_lag))
+	var turn_step := deg_to_rad(turn_degrees_per_second) * delta
+	var yaw := angle_difference(rotation.y, facing_angle) * (1.0 - exp(-delta / turn_lag))
+	rotation.y += clampf(yaw, -turn_step, turn_step)
 	var swinging: bool = player.energy_ball.state == EnergyBall.State.HOOKED
 	var throwing: bool = player.attack == Player.Attack.THROW or player.charge > 0.2
 	var melee: bool = player.attack in [Player.Attack.PUNCH, Player.Attack.KICK]
@@ -331,6 +343,9 @@ func pose_glider(delta: float, throwing: bool) -> void:
 ## Picks standing, walking or running, and returns how fast to play it so the feet keep up with the floor.
 func move_on_ground() -> float:
 	var run: float = run_amount()
+	# Keep the stride through the brief zero-speed point of a running pivot.
+	if clip == &"Run" and run < walk_below and -basis.z.dot(player.facing) < 0.95:
+		run = walk_below
 	if run < 0.05:
 		if land_left <= 0.0:
 			play(&"Idle")
@@ -392,7 +407,7 @@ func _on_player_jumped(chain: int) -> void:
 
 func _on_player_landed(fall_speed: float) -> void:
 	bounce = -clampf(fall_speed / 10.0, 0.0, 1.0)
-	var drop: float = fall_speed * fall_speed / (2.0 * player.gravity)
+	var drop: float = fall_speed * fall_speed / (2.0 * player.fall_gravity)
 	if drop >= roll_min_drop and run_amount() >= 0.5:
 		roll_left = roll_time
 

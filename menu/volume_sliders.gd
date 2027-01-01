@@ -11,7 +11,7 @@ func _ready() -> void:
 		panel.draw.connect(_draw_panel.bind(panel, slider))
 		slider.focus_entered.connect(panel.queue_redraw)
 		slider.focus_exited.connect(panel.queue_redraw)
-	# No effects play while a menu is open, so play one to hear the new volume.
+	# Give immediate feedback even when the scene is quiet.
 	$Effects/Row/Slider.value_changed.connect(func(_volume: float) -> void: $EffectsSample.play())
 
 

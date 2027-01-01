@@ -33,7 +33,8 @@ func _ready() -> void:
 	top_level = true
 	# The arm starts inside the player, so it must not count the player as a wall.
 	add_excluded_object(player.get_rid())
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
