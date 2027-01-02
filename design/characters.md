@@ -29,7 +29,7 @@ Art references for every character are in [style_guide.md](style_guide.md#chosen
 | Salamander design: option 3, blue (orange rejected), one spyglass. As a boy: palm-leaf cap, poncho, spyglass. | Decided, 2026-12-31 |
 | Maybe playable later. Not in the first game. | Decided as future work, 2026-12-28 |
 | Name | Open |
-| Whether he is a boy during the prologue, since the antagonist now arrives after it | Open |
+| He is a boy for the whole prologue, and needs a rigged model for the opening cinematic. See [story.md](story.md#beats-dallas-has-asked-for). | Decided, 2027-01-02 |
 
 ## The sage
 
