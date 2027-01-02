@@ -2,7 +2,7 @@
 # Plays levels with the playthrough bot and fails if one can't be finished with every Whorl:
 #   .agents/playthrough [levels/level_1.tscn ...]       every level with a BotRoute when none are named
 #   .agents/playthrough --record <name> [levels ...]    also writes .amp/in/artifacts/<name>.mp4
-# It uses a throwaway user folder, so the real save in user://progress.cfg is never touched.
+# The bot saves to its own file, so the real save in user://progress.cfg is never touched.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -14,7 +14,7 @@ fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-# Godot keeps user:// under $XDG_DATA_HOME on Linux.
+# Keeps the rest of user://, such as settings, out of the way on Linux. macOS ignores it.
 export XDG_DATA_HOME="$tmp/data"
 log="$tmp/run.log"
 
