@@ -62,6 +62,15 @@ tutors and does not write solutions. Here, write the code.
   the file, choose Project > Open User Data Folder in the editor.
 - **Abilities** are names in that save. A pickup scene inherits `ability_pickup/ability_pickup.tscn`
   and sets `ability`, and the player's code asks `Progress.has_ability("glide")`.
+- **The playthrough bot** proves a level can be finished with every Whorl. Run `.agents/playthrough`
+  (or `.agents/playthrough levels/<name>.tscn`) after every level change; CI runs it on every push,
+  and a failure says where Dac got stuck and which Whorls he missed. A level without a `BotRoute`
+  is skipped, not failed. A pass does not mean a jump is comfortable or the level is fun.
+- **To make a level work with the bot**, add a `BotRoute` node (`bot/bot_route.gd`) whose
+  `RoutePoint` children (`bot/route_point.gd`) mark, in order, where Dac's feet should pass on each
+  platform and about 1 m below each mid-air Whorl, ending on the goal. The exports on both scripts
+  cover glides, swings, triple jumps, moving platforms and abilities brought from other levels.
+  When you move a platform or Whorl, move its route point with it.
 - **Movement** is all in `player/player.gd`. `player/character.gd` only picks animations and never
   affects movement.
 - **The pose is changed after the animation** by skeleton modifiers, in the order `character.gd` adds
