@@ -16,12 +16,17 @@ const Islander := preload("res://levels/islander.gd")
 const Job := Islander.Job
 
 enum House { HOME, MARKET, LOOKOUT, WORKSHOP }
+enum Stitch { FISH, GUAVA, HAMMER, COMPASS }
+const BERRY := Color("c52a63")
+const LEAF := Color("83ae3a")
 
 var _surface := SurfaceTool.new()
+var _cloth_faces := SurfaceTool.new()
 var _frame := Transform3D.IDENTITY
 
 
 func _ready() -> void:
+	_cloth_faces.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var coast: Variant = get_parent() as Node3D
 	var rim: Vector3 = coast.profile(1)[6]
 	# Overlap the sand, with a flush collision surface even between individual boards.
@@ -32,10 +37,9 @@ func _ready() -> void:
 	_deck(Vector3(195, rim.y, -26), 12, 12, false)
 	_deck(Vector3(209, rim.y, -23), 12, 15.5, false)
 	_room(Transform3D(Basis.IDENTITY, Vector3(201, rim.y, -20.2)), JADE, House.MARKET)
-	_room(Transform3D(Basis.IDENTITY, Vector3(215, rim.y, -16.9)), POPPY, House.LOOKOUT)
+	_room(Transform3D(Basis.IDENTITY, Vector3(215, rim.y, -16.9)), INDIGO, House.LOOKOUT)
 	_frame = Transform3D.IDENTITY
 	_bunting(Vector3(194, 3.4, -7.4), Vector3(198.2, 3.75, -12.3))
-	_bunting(Vector3(205, 4.1, -15.4), Vector3(210, 3.4, -7.4))
 	_catch(Vector3(197.4, 0, -14.85))
 	var fishing_spot := Vector3(198.5, 0, -10.95)
 	_solid(fishing_spot + Vector3.UP*0.72, Vector3(0.52, 1.44, 0.44))
@@ -86,10 +90,9 @@ func _ready() -> void:
 		_deck(Vector3(-8.7, 0, -8.5), 14.7, 14, false)
 		for side: int in [-1, 1]:
 			_beam(Vector3(4.7*side, -3, -1), Vector3(4.7*side, -0.3, 4.8), 0.31, IRONWOOD)
-		_bunting(Vector3(-4.6, 3.8, 4.6), Vector3(4.6, 3.8, 4.6))
 		var shop := House.WORKSHOP if i in [139, 145, 157] else House.HOME
 		var house := lane.translated_local(Vector3(0, 0, -2.7))
-		_room(house, [POPPY, JADE, INDIGO][i%3], shop, i%2 == 1)
+		_room(house, CEDAR if shop == House.WORKSHOP else [POPPY, JADE, INDIGO][i%3], shop, i%2 == 1)
 		if i%2 == 1:
 			_frame = lane.translated_local(Vector3.UP*6.8)
 			_deck(Vector3(-6.9, 0, -8.5), 12.9, 13, false)
@@ -135,6 +138,16 @@ func _ready() -> void:
 		if i%2 == 1:
 			_resident(house.translated_local(Vector3(1.6, 6.8, 1.8)), Job.WATCH, [JADE, STRAW, POPPY][i%3], i+1)
 
+	var fabric := StandardMaterial3D.new()
+	fabric.albedo_texture = preload("res://levels/quay_cloth.webp")
+	fabric.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fabric.roughness = 1.0
+	_cloth_faces.set_material(fabric)
+	_cloth_faces.generate_normals()
+	var hangings := MeshInstance3D.new()
+	hangings.name = "HarbourWeaving"
+	hangings.mesh = _cloth_faces.commit()
+	add_child(hangings)
 	# The mill and summit beacon share the same timber galleries and shutters.
 	for i: int in [58, 301]:
 		_begin()
@@ -430,24 +443,86 @@ func _block(center: Vector3, size: Vector3, color: Color) -> void:
 	_solid(center, size)
 
 
+func _weave(at: Vector3, size: Vector2, motif: Stitch, tilt := Basis.IDENTITY) -> void:
+	# Keep the sampling footprint inside the matching quarter of the cloth sheet.
+	var tile := Vector2(motif%2, motif/2)*0.5
+	for uv: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
+		_cloth_faces.set_uv(tile + Vector2.ONE*0.006 + uv*0.488)
+		var xy := (uv-Vector2.ONE*0.5)*size
+		_cloth_faces.add_vertex(_frame * (at + tilt * Vector3(xy.x, -xy.y, 0)))
+
+
 func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> void:
 	# Local +Z faces the pier. The deck is also the floor, so there is no sill to catch a foot on.
 	_frame = frame
-	var plaster := SHELL.lerp(color, 0.13)
+	var plaster := SHELL.lerp(color, 0.09)
+	var trim := STRAW if kind in [House.WORKSHOP, House.LOOKOUT] else SHELL
 	for side: int in [-1, 1]:
-		_block(Vector3(side*3.85, 2.5, 4.65), Vector3(2.9, 5, 0.3), color)
-		_box(Vector3(side*2.47, 2, 4.65), Vector3(0.14, 4, 0.48), TEAK)
-		_block(Vector3(side*5.15, 2.5, 0), Vector3(0.3, 5, 9), plaster)
+		var paint := BERRY if kind == House.MARKET and side > 0 else color
+		_block(Vector3(side*3.85, 2.5, 4.65), Vector3(2.9, 5, 0.3), paint)
+		for x: float in [2.51, 5.1]:
+			var post := Vector3(side*x, 0, 4.65)
+			_box(post+Vector3.UP*2.5, Vector3(0.22, 5, 0.55), IRONWOOD)
+			for h: float in [0.28, 0.4, 3.62, 3.74, 4.65]:
+				_box(post+Vector3.UP*h, Vector3(0.26, 0.085, 0.59), ROPE)
+		for h: float in [0.38, 1.06, 3.94, 4.78]:
+			_box(Vector3(side*3.84, h, 4.65), Vector3(2.6, 0.13, 0.42), TEAK)
+		for j: int in 5:
+			var p := Vector3(side*3.83+(j-2)*0.44, 0.73, 4.82)
+			_box(p, Vector3(0.23, 0.23, 0.06), trim, Basis(Vector3.BACK, PI/4))
+		# Keep the approved wall collider. The fixed low rail and mullions frame a view, not a passage.
+		_solid(Vector3(side*5.15, 2.5, 0), Vector3(0.3, 5, 9))
+		_frame = frame.rotated_local(Vector3.UP, -side*PI/2)
+		_box(Vector3(0, 0.59, -5.15), Vector3(9, 1.18, 0.3), paint)
+		_box(Vector3(0, 4.5, -5.15), Vector3(9, 1, 0.3), plaster)
+		for end: int in [-1, 1]:
+			_box(Vector3(end*3.6, 2.59, -5.15), Vector3(1.8, 2.82, 0.3), plaster)
+			_box(Vector3(end*2.7, 2.5, -5.15), Vector3(0.2, 5, 0.52), TEAK)
+			_box(Vector3(end*0.9, 2.6, -5.15), Vector3(0.105, 2.9, 0.16), IRONWOOD)
+			_beam(Vector3(end*2.7, 3.32, -5), Vector3(end*2.04, 4, -5), 0.14, TEAK)
+			for slat: int in 8:
+				_box(Vector3(end*3.46, 1.4+slat*0.33, -5.39), Vector3(1.25, 0.32, 0.09), paint.lightened(0.06*(slat%2)), Basis(Vector3.RIGHT, 0.34))
+		for h: float in [0.18, 1.16, 4.0]:
+			_box(Vector3(0, h, -5.15), Vector3(9, 0.17, 0.64), TEAK)
+		_box(Vector3(0, 1.28, -5.15), Vector3(5.6, 0.08, 0.66), ROPE)
+		_frame = frame
 		_block(Vector3(side*3.65, 2.5, -4.65), Vector3(3.3, 5, 0.3), plaster)
 		_box(Vector3(side*4.88, 4.82, 0), Vector3(0.24, 0.36, 9), TEAK)
+		_box(Vector3(side*4.85, 2.5, -4.39), Vector3(0.29, 5, 0.29), TEAK)
+		_box(Vector3(side*2.04, 2.5, -4.48), Vector3(0.18, 5, 0.34), TEAK)
+		for j: int in 5:
+			_box(Vector3(side*3.45, 0.14+j*0.27, -4.46), Vector3(2.7, 0.255, 0.1), paint.lightened(j%2*0.08))
+		_box(Vector3(side*3.46, 1.42, -4.32), Vector3(2.75, 0.14, 0.48), CEDAR)
+		if kind == House.MARKET:
+			var emblem := Stitch.FISH if side < 0 else Stitch.GUAVA
+			_weave(Vector3(side*3.8, 2.56, 4.83), Vector2.ONE*2.07, emblem)
+			_weave(Vector3(side*3.44, 2.98, -4.39), Vector2.ONE*2.14, emblem)
+		elif kind == House.WORKSHOP:
+			for cross: int in [-1, 1]:
+				_beam(Vector3(side*3.8+cross, 1.19, 4.88), Vector3(side*3.8-cross, 3.77, 4.88), 0.25, IRONWOOD)
+				for h: float in [1.26,3.7]:
+					_box(Vector3(side*3.8+cross, h, 5.03), Vector3.ONE*0.155, STRAW, Basis(Vector3.BACK, PI/4))
+		elif kind == House.HOME:
+			_box(Vector3(side*3.8, 2.5, 4.83), Vector3(1.65, 1.94, 0.12), INK)
+			for j: int in 7:
+				_box(Vector3(side*3.8, 1.68+j*0.27, 4.93), Vector3(1.46, 0.23, 0.16), CEDAR, Basis(Vector3.RIGHT, -0.26))
+			for h: float in [1.48, 3.52]:
+				_box(Vector3(side*3.8, h, 4.93), Vector3(1.91, 0.14, 0.32), ROPE)
 	_block(Vector3(0, 4.45, 4.65), Vector3(4.8, 1.1, 0.3), TEAK)
+	_box(Vector3(0, 4.91, 4.77), Vector3(10.75, 0.26, 0.56), IRONWOOD)
+	_box(Vector3(0, 4.75, 4.99), Vector3(10.62, 0.09, 0.14), trim)
 	# A high open transom frames the view without leaving a player-sized escape route.
 	_block(Vector3(0, 0.7, -4.65), Vector3(4, 1.4, 0.3), plaster)
 	_block(Vector3(0, 3.95, -4.65), Vector3(4, 2.1, 0.3), plaster)
+	_box(Vector3(0, 2.95, -4.65), Vector3(4.2, 0.15, 0.54), TEAK)
+	_box(Vector3(0, 0.16, -4.47), Vector3(10, 0.32, 0.17), TEAK)
+	_box(Vector3(0, 4.65, -4.47), Vector3(10, 0.28, 0.26), IRONWOOD)
 	_box(Vector3(0, 1.4, -4.65), Vector3(4.3, 0.15, 0.65), TEAK)
 	_block(Vector3(0, 5.12, 0), Vector3(10.6, 0.24, 9.6), CEDAR)
 	for z: int in [-4, 0, 4]:
 		_box(Vector3(0, 4.85, z), Vector3(10, 0.3, 0.27), TEAK)
+		for side: int in [-1,1]:
+			_beam(Vector3(side*5,3.65,z), Vector3(side*3.86,4.8,z),0.21,IRONWOOD)
 	if upstairs:
 		_box(Vector3(0, 5.94, 0), Vector3(10.6, 1.4, 9.6), TEAK)
 	else:
@@ -457,6 +532,18 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 	match kind:
 		House.MARKET:
 			_block(Vector3(2.25, 0.42, 1.95), Vector3(2.8, 0.84, 0.94), TEAK)
+			_box(Vector3(2.25, 0.49, 2.43), Vector3(2.79, 0.53, 0.04), LEAF)
+			for i: int in 3:
+				var basket := Vector3(2.55+i*0.87, 1.49, -4.24)
+				_round(basket, 0.22, 0.35, 0.34, ROPE)
+				for j: int in 3:
+					_round(basket+Vector3.UP*(0.05+j*0.12), 0.26+j*0.045, 0.27+j*0.045, 0.04, BERRY if j == 1 else TEAK)
+					_guava(basket+Vector3((j-1)*0.18, 0.39, 0.08 if j == 1 else -0.06), i+j)
+			for i: int in 7:
+				var cork := Vector3(-3.8+(i-3)*0.35, 1.25+0.045*(i-3)**2, 4.98)
+				_beam(cork, Vector3(cork.x, 1.98, 4.84), 0.025, ROPE)
+				_round(cork, 0.07, 0.14, 0.13, POPPY)
+				_round(cork+Vector3.UP*0.13, 0.14, 0.07, 0.13, SHELL)
 			_crate(Vector3(3, 0.84, 1.95))
 			_catch(Vector3(-3.25, 0, -3.4))
 			_frame = frame.translated_local(Vector3(0, 1.45, 2.5)).scaled_local(Vector3(1.25, 1, 1))
@@ -464,7 +551,17 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 		House.LOOKOUT:
 			_block(Vector3(2.2, 0.5, 2.4), Vector3(1.1, 1, 2.4), TEAK)
 			_box(Vector3(2.2, 1.02, 2.4), Vector3(0.94, 0.04, 1.7), SHELL)
-			_compass(Vector3(-3.4, 2.5, 4.82))
+			_compass(Vector3(-3.8, 2.5, 4.82))
+			_weave(Vector3(3.8, 2.53, 4.83), Vector2.ONE*2.12, Stitch.COMPASS)
+			_weave(Vector3(0, 0.025, -0.8), Vector2.ONE*3.45, Stitch.COMPASS, Basis(Vector3.RIGHT, -PI/2))
+			for side: int in [-1, 1]:
+				_compass(Vector3(side*3.4, 3.24, -4.44))
+				for i: int in 5:
+					var roll := Vector3(side*(2.53+i*0.32), 1.49, -4.24)
+					_round(roll, 0.12, 0.12, 0.66+0.19*sin(i*4), SHELL)
+					_round(roll+Vector3.UP*0.31, 0.13, 0.13, 0.1, INDIGO)
+			for i: int in 7:
+				_box(Vector3(2.18+0.21*sin(i), 1.046, 1.76+0.2*i), Vector3(0.12, 0.01, 0.09), JADE, Basis(Vector3.UP, i))
 			var mast := Vector3.UP*7.6
 			_beam(mast, mast+Vector3.UP*1.72, 0.11, IRONWOOD)
 			_round(mast+Vector3.UP*1.66, 0.14, 0.03, 0.25, STRAW)
@@ -473,10 +570,26 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 				var b := mast+Vector3((i+1)*0.36, 1.57-(i+1)*0.045, sin(i+1)*0.24)
 				_quad(a, b, b+Vector3.DOWN*(4-i)*0.13, a+Vector3.DOWN*(5-i)*0.13, SHELL if i == 1 else POPPY)
 		House.WORKSHOP:
-			_tool_rack(Vector3(3.5, 2.3, -4.48))
+			_weave(Vector3(-3.43, 3.15, -4.39), Vector2.ONE*2.23, Stitch.HAMMER)
+			_weave(Vector3(0, 4.32, 4.85), Vector2(1.07, 0.82), Stitch.HAMMER)
+			_tool_rack(Vector3(3.5, 2.95, -4.48))
+			for i: int in 6:
+				var spool := Vector3(2.37+0.41*i, 1.49, -4.27)
+				_round(spool, 0.15, 0.15, 0.41, IRONWOOD)
+				_round(spool+Vector3.UP*0.06, 0.18, 0.18, 0.29, STRAW if i%2 else CEDAR)
 		House.HOME:
 			_block(Vector3(-3.8, 0.4, -1), Vector3(1.5, 0.8, 3.2), TEAK)
 			_block(Vector3(3.7, 0.45, 0), Vector3(1.6, 0.9, 2.4), CEDAR)
+			_box(Vector3(-3.8, 0.83, -1), Vector3(1.48, 0.1, 3.18), SHELL)
+			_box(Vector3(-3.8, 0.96, -2.15), Vector3(1.13, 0.19, 0.58), ROPE, Basis(Vector3.UP, 0.09))
+			_box(Vector3(-3.8, 0.9, -0.52), Vector3(1.54, 0.08, 2.16), color)
+			for z: float in [-1.38, -1.21, 0.34]:
+				_box(Vector3(-3.8, 0.95, z), Vector3(1.54, 0.03, 0.07), SHELL)
+			var pattern := Stitch.COMPASS if color == INDIGO else (Stitch.FISH if color == JADE else Stitch.GUAVA)
+			_weave(Vector3(-1.41, 0.025, -0.68), Vector2.ONE*2.54, pattern, Basis(Vector3.RIGHT, -PI/2))
+			_round(Vector3(3.75, 0.9, -0.45), 0.22, 0.45, 0.21, TEAK)
+			for i: int in 4:
+				_guava(Vector3(3.75+0.21*cos(i*1.57), 1.19, -0.45+0.21*sin(i*1.57)), i)
 	_frame = frame
 
 

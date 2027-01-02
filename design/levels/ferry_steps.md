@@ -1,6 +1,6 @@
 # Ferry Steps
 
-Stage: blockout
+Stage: art
 Branch: `level/ferry_steps`
 Scene: `levels/ferry_steps.tscn`
 
@@ -48,11 +48,22 @@ Block out workstations and routes first. Later, reuse the rigs, props and greeti
 
 No general quest log, forced tour, new island connections or changes to the mountain run. Offshore scenery without a landing stays scenery for this pass.
 
+## Village art inventory
+
+- Reuse: all decks, stairs, collision, rigs, routines, thatch, timbers, cloth, fruit, fish racks, tools, compass, workbench, charts, Current lifts, Solar saw and Bloom gardens. Keep the rest of the island unchanged.
+- New: one painted cloth sheet with Miri’s fish, Pip’s guava, Vela’s compass and Bram’s hammer. Use for signs, rugs and wall hangings. Build open window bays, shutters, braces, plank trim, shelves, baskets, floats, rolled charts, brass hardware and bedding from the village’s existing shapes.
+- Preserve the clear centre of each room. Put personal effects on walls and existing work surfaces. No new walkable surfaces, models for characters, sound or dialogue.
+
 ## Open questions for Dallas
 
-Can you comfortably follow a resident inside, turn around and find the way back out?
+Can you tell who works here from the doorway, and do the new sightlines make the village feel more spacious?
 
 ## Gate log
+
+2027-01-02 · Blockout · Dallas approved the layout. Move to art.
+
+1. **Feel:** Open views to the sea and sky while keeping the approved floors and paths.
+2. **Canon:** Base the homes on their owners’ designs in `concept_art/villagers/`. Use both Miri’s and Pip’s motifs at the market.
 
 2027-01-02 · Brief · Approved with larger houses. Move to blockout.
 
