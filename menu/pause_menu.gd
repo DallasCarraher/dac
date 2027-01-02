@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Freezes the game and shows Resume, Restart, Title screen and the volume sliders. Its process mode is Always, so it keeps working while paused.
+## Freezes the game and shows Resume, Restart, Title screen and the settings sliders. Its process mode is Always, so it keeps working while paused.
 
 ## How much quieter the music gets while the menu is open, in decibels. -10 sounds about half as loud.
 @export var paused_music_db: float = -10.0
@@ -9,7 +9,7 @@ extends CanvasLayer
 var music_tween: Tween
 
 @onready var resume_button: Button = $Buttons/Resume
-@onready var music_slider: HSlider = $Buttons/VolumeSliders/Music/Row/Slider
+@onready var music_slider: HSlider = $Buttons/SettingsSliders/Music/Row/Slider
 # An effect on the Music bus, separate from the bus volume, so fading never changes the player's setting.
 @onready var music_fade: AudioEffectAmplify = AudioServer.get_bus_effect(AudioServer.get_bus_index("Music"), 0)
 

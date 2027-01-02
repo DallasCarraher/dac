@@ -22,7 +22,7 @@ boot_splash/stretch_mode=1
 [autoload]
 
 Progress="*res://progress/progress.gd"
-VolumeSettings="*res://menu/volume_settings.gd"
+Settings="*res://menu/settings.gd"
 
 [display]
 

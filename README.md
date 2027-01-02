@@ -117,7 +117,9 @@ The game plays from start to finish:
   enemy ahead, including targets above Dac. The `ricochet` and `charge` upgrades are available for testing
   through `Progress.unlock_ability()` but don't have level pickups yet. Hold the throw button after
   the first shot and release at full charge for triple damage.
-- Saved progress, a pause menu, volume sliders, sounds and music.
+- The title screen flies around Ferry Steps through a day and a night, then swoops down to Dac for the main menu:
+  New Game, Load Game and Options. Tune the flight, the swoop and the length of a day on the `TitleScreen` node.
+- Four save files, a pause menu, settings for volume and camera speed, sounds and music.
 
 Still placeholder: the shapes of the levels, goals and every enemy except the
 grunt, brute, drone, trooper and the four robot animals, and all music.

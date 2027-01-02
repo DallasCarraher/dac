@@ -1,120 +1,96 @@
 [gd_scene format=3 uid="uid://ctxw0lnlbrv7w"]
 
+[ext_resource type="Script" path="res://menu/title_screen.gd" id="title"]
+[ext_resource type="Script" path="res://menu/day_cycle.gd" id="day"]
+[ext_resource type="Script" path="res://menu/logo.gd" id="logo"]
+[ext_resource type="Script" path="res://menu/menu_pages.gd" id="pages"]
+[ext_resource type="Script" path="res://menu/stone_wheel.gd" id="wheel"]
+[ext_resource type="Shader" path="res://menu/tide.gdshader" id="tide"]
+[ext_resource type="Script" path="res://levels/ferry_horizon.gd" id="horizon"]
+[ext_resource type="Script" path="res://levels/ferry_coast.gd" id="coast"]
+[ext_resource type="PackedScene" path="res://goal/goal.tscn" id="goal"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="player"]
+[ext_resource type="FontFile" path="res://menu/kavoon.ttf" id="kavoon"]
 [ext_resource type="AudioStream" path="res://menu/title_music.ogg" id="music"]
 [ext_resource type="AudioStream" path="res://menu/waterfront.ogg" id="waterfront"]
-[ext_resource type="FontFile" path="res://menu/kavoon.ttf" id="kavoon"]
-[ext_resource type="Script" path="res://menu/title_screen.gd" id="1_title"]
-[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
-[ext_resource type="Script" path="res://levels/ferry_village.gd" id="village"]
-[ext_resource type="Script" path="res://levels/ferry_horizon.gd" id="horizon"]
-[ext_resource type="PackedScene" path="res://menu/volume_sliders.tscn" id="5_volume"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="3_player"]
+[ext_resource type="AudioStream" path="res://checkpoint/checkpoint_reached.ogg" id="chime"]
 
-[sub_resource type="Environment" id="Environment_title"]
+[sub_resource type="Environment" id="sky"]
+background_mode = 2
 ambient_light_source = 2
-ambient_light_color = Color(0.86, 0.93, 1, 1)
-ambient_light_energy = 0.65
+ssao_enabled = true
+ssao_radius = 1.35
+ssao_intensity = 1.65
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.0
+glow_hdr_threshold = 1.1
+
+[sub_resource type="ShaderMaterial" id="tide_paint"]
+shader = ExtResource("tide")
 
 [node name="TitleScreen" type="Node3D"]
-script = ExtResource("1_title")
+script = ExtResource("title")
 player_facing = Vector3(-0.38, 0, 1)
 
 [node name="Environment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_title")
+environment = SubResource("sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-40, -32, 0)
-light_color = Color(1, 0.91, 0.76, 1)
 shadow_enabled = true
-directional_shadow_max_distance = 35.0
+shadow_blur = 1.65
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 320.0
 
 [node name="Horizon" type="Node3D" parent="."]
 script = ExtResource("horizon")
 
-[node name="Village" type="StaticBody3D" parent="."]
-script = ExtResource("village")
+[node name="Goal" parent="." instance=ExtResource("goal")]
+visible = false
 
-[node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector3(204.12, 0, -6)
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector3(204.12, 0.02, -6)
+
+[node name="Platforms" type="Node3D" parent="."]
+script = ExtResource("coast")
+
+[node name="DayCycle" type="Node" parent="."]
+script = ExtResource("day")
 
 [node name="Camera" type="Camera3D" parent="."]
-position = Vector3(203.22, 1.45, -2.85)
-rotation_degrees = Vector3(-8, 0, 0)
 current = true
-fov = 44.0
+far = 4000.0
 
-[node name="Menu" type="CanvasLayer" parent="."]
+[node name="Screen" type="CanvasLayer" parent="."]
 
-[node name="Title" type="Label" parent="Menu"]
-offset_left = 96.0
-offset_top = 0.0
-offset_right = 456.0
-offset_bottom = 170.0
+[node name="Tide" type="ColorRect" parent="Screen"]
+material = SubResource("tide_paint")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Words" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Wheel" type="Node2D" parent="Words"]
+script = ExtResource("wheel")
+
+[node name="Logo" type="Node2D" parent="Words"]
+script = ExtResource("logo")
+
+[node name="Prompt" type="Label" parent="Words"]
+offset_right = 500.0
+offset_bottom = 60.0
 theme_override_fonts/font = ExtResource("kavoon")
-theme_override_font_sizes/font_size = 138
-theme_override_colors/font_color = Color(1, 0.83, 0.29, 1)
-theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
-theme_override_colors/font_shadow_color = Color(0.09, 0.2, 0.28, 1)
-theme_override_constants/shadow_offset_y = 7
-theme_override_constants/shadow_outline_size = 17
-theme_override_constants/outline_size = 17
-text = "Dac"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="Menu"]
-offset_left = 96.0
-offset_top = 155.0
-offset_right = 456.0
-offset_bottom = 196.0
-theme_override_fonts/font = ExtResource("kavoon")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 40
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_colors/font_outline_color = Color(0.09, 0.2, 0.28, 1)
-theme_override_constants/outline_size = 10
-text = "The Secrets of Numa"
+theme_override_colors/font_outline_color = Color(0.07, 0.17, 0.27, 1)
+theme_override_constants/outline_size = 14
 horizontal_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="Menu"]
-offset_left = 96.0
-offset_top = 222.0
-offset_right = 456.0
-offset_bottom = 624.0
-theme = ExtResource("2_theme")
-theme_override_constants/separation = 16
-
-[node name="FerrySteps" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-text = "Play Ferry Steps"
-
-[node name="Level1" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-text = "Level 1"
-
-[node name="Level2" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-text = "Level 2"
-
-[node name="Row" type="HBoxContainer" parent="Menu/Buttons"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="NewGame" type="Button" parent="Menu/Buttons/Row"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "New game"
-
-[node name="Quit" type="Button" parent="Menu/Buttons/Row"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Quit"
-
-[node name="VolumeSliders" parent="Menu/Buttons" instance=ExtResource("5_volume")]
-layout_mode = 2
+[node name="Pages" type="Control" parent="Words"]
+script = ExtResource("pages")
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("music")
@@ -126,4 +102,9 @@ bus = &"Music"
 stream = ExtResource("waterfront")
 volume_db = -17.0
 autoplay = true
+bus = &"Effects"
+
+[node name="Chime" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("chime")
+volume_db = -8.0
 bus = &"Effects"
