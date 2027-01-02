@@ -1,6 +1,8 @@
 extends MenuScene
 ## Shown after every level: adds up what the player collected there, then what is left, and leads to the next level or back for the rest.
 
+## Levels in order, for the heading and the button to the next one.
+@export_file("*.tscn") var levels: Array[String] = ["res://levels/level_1.tscn", "res://levels/level_2.tscn"]
 ## Seconds before the count starts, so the player has time to look at it.
 @export var count_delay: float = 0.6
 ## Seconds between collectibles while the count adds up.

@@ -13,6 +13,8 @@ uniform vec4 palms;
 uniform float palm_contact = 0.0;
 uniform vec4 catch_points;
 uniform float ripple_age = 1.0;
+// Darkens or warms the unshaded water to match the time of day.
+uniform vec3 tint = vec3(1.0);
 varying vec2 coast;
 
 void vertex() {
@@ -111,4 +113,5 @@ void fragment() {
 		ALBEDO = mix(vec3(0.04, 0.56, 0.65) + 0.13*swell + 0.2*lace, vec3(0.0, 0.18, 0.3), smoothstep(1.0, 14.0, distance_to_eye));
 		ALPHA = 1.0;
 	}
+	ALBEDO *= tint;
 }

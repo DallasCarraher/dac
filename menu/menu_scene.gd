@@ -2,8 +2,6 @@ class_name MenuScene
 extends Node3D
 ## Shared by the title and results screens: the player stands in the wind as decoration, without controls.
 
-## Levels in order. On the title screen, each has a button named Level1, Level2 and so on.
-@export_file("*.tscn") var levels: Array[String] = ["res://levels/level_1.tscn", "res://levels/level_2.tscn"]
 ## Direction the player looks, in the level's directions.
 @export var player_facing: Vector3 = Vector3(-0.4, 0.0, -1.0)
 ## Wind blowing through the player's hair and clothes, in meters per second.

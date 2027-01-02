@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://menu/pause_menu.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://menu/volume_sliders.tscn" id="3_volume"]
+[ext_resource type="PackedScene" path="res://menu/settings_sliders.tscn" id="3_volume"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -49,5 +49,5 @@ custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 text = "Title screen"
 
-[node name="VolumeSliders" parent="Buttons" instance=ExtResource("3_volume")]
+[node name="SettingsSliders" parent="Buttons" instance=ExtResource("3_volume")]
 layout_mode = 2

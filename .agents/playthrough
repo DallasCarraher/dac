@@ -2,7 +2,7 @@
 # Plays levels with the playthrough bot and fails if one can't be finished with every Whorl:
 #   .agents/playthrough [levels/level_1.tscn ...]       every level with a BotRoute when none are named
 #   .agents/playthrough --record <name> [levels ...]    also writes .amp/in/artifacts/<name>.mp4
-# The bot saves to its own file, so the real save in user://progress.cfg is never touched.
+# The bot plays in its own save file, so the player's saves are never touched.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

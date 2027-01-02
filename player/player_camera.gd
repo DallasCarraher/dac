@@ -86,7 +86,9 @@ func _physics_process(delta: float) -> void:
 		character.show_only_shadow(too_close)
 
 
+## Turns by the player's input, scaled by the camera speed they chose in the options.
 func turn(degrees: Vector2) -> void:
+	degrees *= Settings.camera_speed
 	rotation_degrees.y = wrapf(rotation_degrees.y - degrees.x, -180.0, 180.0)
 	var ceiling := minf(max_pitch, 4.0) if player.swimming else max_pitch
 	rotation_degrees.x = clampf(rotation_degrees.x - degrees.y, min_pitch, ceiling)

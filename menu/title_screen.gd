@@ -1,27 +1,88 @@
 extends MenuScene
-## The first screen. Dac plays with his companion until a level is chosen.
+## The first screen: a wave uncovers the logo, the camera flies around Ferry Steps, then swoops down to Dac and the main menu.
 
+enum State { INTRO, TITLE, MENU, MOVING }
+enum Idle { TOSS, PALMS, PERCH }
+
+const Islander := preload("res://levels/islander.gd")
+## The flight is a closed loop: camera position, then the point it looks at.
+const FLIGHT: Array[Array] = [
+	[Vector3(292, 21, -74), Vector3(190, 16, 0)],
+	[Vector3(248, 17, -30), Vector3(196, 7, 4)],
+	[Vector3(240, 22, 42), Vector3(165, 24, 20)],
+	[Vector3(212, 52, 100), Vector3(108, 49, 62)],
+	[Vector3(150, 62, 138), Vector3(80, 51, 84)],
+	[Vector3(186, 84, 190), Vector3(66, 54, 52)],
+	[Vector3(288, 112, 196), Vector3(24, 56, 6)],
+	[Vector3(370, 84, 130), Vector3(40, 46, 0)],
+	[Vector3(366, 34, -30), Vector3(110, 36, 0)],
+]
+## The swoop bends through here on its way to Dac, over open water beside the wharf.
+const SWOOP_GATE := Vector3(226, 7.5, -3.2)
+## Early morning in DayCycle's phases, when the sun lights Dac's face.
+const MENU_PHASE: float = 0.945
+## Levels of the wave that hide it below the screen and cover the whole screen.
+const TIDE_OUT: float = -0.3
+const TIDE_IN: float = 1.5
+
+## Where a new game starts.
+@export_file("*.tscn") var first_level: String = "res://levels/ferry_steps.tscn"
+## Seconds for one lap around the island.
+@export var flight_seconds: float = 64.0
+## Seconds for one whole day.
+@export var day_seconds: float = 64.0
+@export var flight_fov: float = 55.0
+## Seconds the camera takes to swoop from the flight down to Dac.
+@export var swoop_seconds: float = 3.0
+## Where the camera stands at the main menu.
+@export var menu_position: Vector3 = Vector3(202.75, 1.45, -2.85)
+@export var menu_pitch: float = -8.0
+@export var menu_fov: float = 44.0
 @export_range(4.0, 15.0) var play_seconds: float = 5.2
 @export_range(0.1, 0.8) var hop_height: float = 0.38
 @export_range(0.0, 1.5) var salamander_motion: float = 1.0
-@export_range(0.0, 12.0) var drift_degrees: float = 6.0
-@export_range(8.0, 60.0) var drift_seconds: float = 20.0
 
-enum Idle { TOSS, PALMS, PERCH }
-
+var state: State = State.INTRO
+var flight_time: float = 0.0
+## 0 follows the flight, 1 stands at the main menu.
+var settle: float = 0.0
+## Whether the player last used a gamepad, for the prompt.
+var pad: bool = false
+var motion: Tween
 var remaining: Array[int] = []
 
 @onready var play := CompanionPlay.new()
-@onready var camera: Camera3D = $Camera
-@onready var resting_view: Transform3D = camera.transform
-@onready var resting_fov: float = camera.fov
 @onready var smile: Texture2D = character.resting_face
-@onready var new_game_button: Button = $Menu/Buttons/Row/NewGame
+@onready var camera: Camera3D = $Camera
+@onready var day: Node = $DayCycle
+@onready var logo: Node2D = $Words/Logo
+@onready var prompt: Label = $Words/Prompt
+@onready var pages: Control = $Words/Pages
+@onready var wheel: Node2D = $Words/Wheel
+@onready var tide: ColorRect = $Screen/Tide
 
 
 func _ready() -> void:
 	super()
 	character.rotation.y = atan2(-player.facing.x, -player.facing.z)
+	play_with_salamander()
+	day.setup(self)
+	for node: Node in find_children("*", "Node3D", true, false):
+		# From the air, landmarks must not pop in, and the islanders keep busy near the camera.
+		if node is GeometryInstance3D:
+			node.visibility_range_end = 0.0
+		elif node is Islander:
+			node.player = camera
+	pad = not Input.get_connected_joypads().is_empty()
+	pages.moved.connect(wheel.turn_to)
+	pages.back_to_title.connect(leave_menu)
+	pages.chosen.connect(start_game)
+	get_viewport().size_changed.connect(lay_out)
+	lay_out()
+	open_with_tide()
+
+
+func play_with_salamander() -> void:
 	play.hop_height = hop_height
 	play.friend = character.find_child("Salamander", true, false)
 	play.perch = play.friend.get_node("RightPerch").transform
@@ -33,15 +94,6 @@ func _ready() -> void:
 	rig.add_child(pose)
 	pose.fit(rig, rig.get_child(0))
 	next_idle()
-	$Menu/Buttons/FerrySteps.pressed.connect(get_tree().change_scene_to_file.bind("res://levels/ferry_steps.tscn"))
-	for i: int in levels.size():
-		var button: Button = get_node("Menu/Buttons/Level%d" % (i + 1))
-		button.pressed.connect(get_tree().change_scene_to_file.bind(levels[i]))
-	new_game_button.pressed.connect(_on_new_game_pressed)
-	new_game_button.focus_exited.connect(new_game_button.set_text.bind("New game"))
-	$Menu/Buttons/Row/Quit.pressed.connect(get_tree().quit)
-	$Menu/Buttons/Row/Quit.visible = not (OS.has_feature("web") or OS.has_feature("ios"))
-	show_progress()
 
 
 func next_idle() -> void:
@@ -52,6 +104,114 @@ func next_idle() -> void:
 		if remaining.back() == play.idle:
 			remaining.push_front(remaining.pop_back())
 	play.idle = remaining.pop_back()
+
+
+func lay_out() -> void:
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	tide.material.set_shader_parameter("aspect", size.x / size.y)
+	prompt.position = Vector2(size.x / 2 - prompt.size.x / 2, size.y * 0.80)
+	wheel.position = Vector2(minf(size.x * 0.32, 410), size.y / 2)
+	pages.position = wheel.position + Vector2(0, 8)
+	logo.position = logo_home()
+
+
+func logo_home() -> Vector2:
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	return Vector2(size.x / 2, size.y * 0.37)
+
+
+## A wave fills the screen, drains away, and leaves the letters bobbing.
+func open_with_tide() -> void:
+	day.phase = 0.02
+	set_tide(TIDE_IN)
+	for i: int in 3:
+		logo.letters[i].position = logo.homes[i] + Vector2(0, 640)
+		logo.letters[i].rotation = [0.5, -0.45, 0.6][i]
+	logo.subtitle.scale = Vector2.ZERO
+	motion = create_tween()
+	motion.tween_interval(0.35)
+	for i: int in 3:
+		motion.parallel().tween_property(logo.letters[i], "position", logo.homes[i], 1.15).set_delay(0.3 + i * 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		motion.parallel().tween_property(logo.letters[i], "rotation", logo.TILTS[i], 1.9).set_delay(0.3 + i * 0.16).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	motion.parallel().tween_method(set_tide, TIDE_IN, TIDE_OUT, 1.7).set_delay(1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	motion.parallel().tween_property(logo.subtitle, "scale", Vector2.ONE, 0.5).set_delay(2.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	motion.tween_callback(arrive)
+
+
+func set_tide(level: float) -> void:
+	tide.material.set_shader_parameter("level", level)
+
+
+## The opening is over, or was skipped.
+func arrive() -> void:
+	motion.kill()
+	state = State.TITLE
+	logo.reset()
+	logo.position = logo_home()
+	set_tide(TIDE_OUT)
+
+
+## One unbroken shot: swing around the island and land in front of Dac, while the letters sink and the wheel assembles.
+func enter_menu() -> void:
+	state = State.MOVING
+	$Chime.play()
+	# Go to the nearest morning, so a swoop at noon doesn't race through a whole night.
+	var morning: float = roundf(day.phase - MENU_PHASE) + MENU_PHASE
+	motion = create_tween()
+	motion.tween_property(self, "settle", 1.0, swoop_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	motion.parallel().tween_property(day, "phase", morning, swoop_seconds)
+	motion.parallel().tween_property(logo, "position:y", logo_home().y + get_viewport().get_visible_rect().size.y, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	motion.parallel().tween_property(wheel, "assembled", 1.0, 1.3).set_delay(maxf(swoop_seconds - 1.3, 0.0))
+	motion.tween_callback(func() -> void:
+		state = State.MENU
+		logo.hide()
+		pages.open(pages.Page.MAIN))
+
+
+func leave_menu() -> void:
+	pages.close()
+	state = State.MOVING
+	logo.show()
+	motion = create_tween()
+	motion.tween_property(self, "settle", 0.0, swoop_seconds * 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	motion.parallel().tween_property(wheel, "assembled", 0.0, 0.5)
+	motion.parallel().tween_property(logo, "position:y", logo_home().y, 0.9).set_delay(swoop_seconds * 0.8 - 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	motion.tween_callback(arrive)
+
+
+## The wave comes back in and hides the wait while the level loads.
+func start_game(slot: int, level: String) -> void:
+	state = State.MOVING
+	$Chime.play()
+	var scene: String = first_level
+	if level:
+		Progress.select(slot)
+		var saved: String = "res://levels/%s.tscn" % level
+		# A level renamed since the save was made would leave it with nowhere to go.
+		if ResourceLoader.exists(saved):
+			scene = saved
+	else:
+		Progress.start_new(slot)
+	motion = create_tween()
+	motion.tween_property(wheel, "assembled", 0.0, 0.5)
+	motion.parallel().tween_method(set_tide, TIDE_OUT, TIDE_IN, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	motion.parallel().tween_property($Music, "volume_linear", 0.0, 1.0)
+	motion.tween_callback(get_tree().change_scene_to_file.bind(scene))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		pad = false
+	elif event is InputEventJoypadButton:
+		pad = true
+	# The pause action is Start on a gamepad. On a keyboard it is Escape, which should not start the game.
+	var go: bool = event.is_action_pressed("ui_accept") or (event is InputEventJoypadButton and event.is_action_pressed("pause"))
+	go = go or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+	if go:
+		if state == State.INTRO:
+			arrive()
+		elif state == State.TITLE:
+			enter_menu()
 
 
 func _physics_process(delta: float) -> void:
@@ -70,41 +230,57 @@ func _physics_process(delta: float) -> void:
 		character.resting_face = smile
 
 
-func _process(_delta: float) -> void:
-	# Orbit Dac, keeping him in the same spot while the wharf moves behind him.
-	var angle := deg_to_rad(drift_degrees) * sin(TAU * time / drift_seconds)
-	var pivot := player.position
-	camera.transform = resting_view.translated(-pivot).rotated(Vector3.UP, angle).translated(pivot)
-	# Leave headroom for the leap onto Dac's hair.
-	var widen := 0.0
+func _process(delta: float) -> void:
+	if state == State.TITLE:
+		day.phase += delta / day_seconds
+	flight_time += delta
+	var flight: Transform3D = fly(flight_time / flight_seconds)
+	# Leave headroom for the salamander's leap onto Dac's hair.
+	var widen: float = 0.0
 	if play.idle == Idle.PERCH:
-		widen = smoothstep(0.0, 0.23, play.phase) - smoothstep(0.8, 1.0, play.phase)
-	camera.fov = resting_fov + 3.0 * widen
+		widen = settle * (smoothstep(0.0, 0.23, play.phase) - smoothstep(0.8, 1.0, play.phase))
 	camera.v_offset = 0.08 * widen
-
-
-## Labels each level the player has reached with how much of it is collected.
-func show_progress() -> void:
-	for i: int in levels.size():
-		var button: Button = get_node("Menu/Buttons/Level%d" % (i + 1))
-		var level: String = levels[i].get_file().get_basename()
-		var reached: bool = Progress.has_reached(level)
-		button.visible = reached or i == 0
-		if reached:
-			button.text = "Level %d    %d / %d" % [i + 1, Progress.get_collected(level).size(), Progress.get_total(level)]
-		else:
-			button.text = "Level %d" % (i + 1)
-	new_game_button.visible = Progress.has_reached("ferry_steps") or Progress.has_reached(levels[0].get_file().get_basename())
-	$Menu/Buttons/FerrySteps.grab_focus()
-
-
-func _on_new_game_pressed() -> void:
-	# Erasing can't be undone, so ask for a second press.
-	if new_game_button.text == "New game":
-		new_game_button.text = "Erase all?"
+	# The angles are for 16:9. A squarer screen, such as an iPad's, sees more above and below, so Dac stays inside its sides.
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var tall: float = maxf(1.0, 16.0 / 9.0 * size.y / size.x)
+	var angle: float = deg_to_rad(lerpf(flight_fov, menu_fov, settle) + 3.0 * widen)
+	camera.fov = rad_to_deg(2.0 * atan(tan(angle / 2.0) * tall))
+	if settle == 0.0:
+		camera.transform = flight
 	else:
-		Progress.erase()
-		show_progress()
+		var view := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(menu_pitch)), menu_position)
+		# A slow sway keeps the menu alive.
+		view.origin.x += 0.05 * sin(time * 0.5)
+		var gate := Transform3D(Basis.IDENTITY, SWOOP_GATE).looking_at(player.position + Vector3.UP)
+		camera.transform = glide(flight, gate, settle).interpolate_with(gate.interpolate_with(view, settle), settle)
+
+	prompt.text = "Press Start" if pad else ("Tap to Start" if DisplayServer.is_touchscreen_available() else "Press Space")
+	var pulse: float = 0.72 + 0.28 * sin(time * 3.4)
+	prompt.modulate.a = move_toward(prompt.modulate.a, pulse if state == State.TITLE else 0.0, delta * 3.0)
+	if state != State.INTRO:
+		for i: int in 3:
+			logo.letters[i].position.y = logo.homes[i].y + 5.0 * sin(time * 1.7 + i * 1.1)
+
+
+## Camera position on the flight, from 0 to 1 around the loop.
+func fly(lap: float) -> Transform3D:
+	var at: float = fposmod(lap, 1.0) * FLIGHT.size()
+	var i: int = int(at)
+	var points: Array[Vector3] = []
+	for k: int in 2:
+		var near: Array[Vector3] = []
+		for j: int in 4:
+			near.append(FLIGHT[posmod(i - 1 + j, FLIGHT.size())][k])
+		points.append(near[1].cubic_interpolate(near[2], near[0], near[3], at - i))
+	return Transform3D(Basis.IDENTITY, points[0]).looking_at(points[1])
+
+
+## Moves around the island instead of through it: turns about the summit while the distance and height change.
+func glide(a: Transform3D, b: Transform3D, t: float) -> Transform3D:
+	var turn: float = lerp_angle(atan2(a.origin.z, a.origin.x), atan2(b.origin.z, b.origin.x), t)
+	var reach: float = lerpf(Vector2(a.origin.x, a.origin.z).length(), Vector2(b.origin.x, b.origin.z).length(), t)
+	var at := Vector3(cos(turn) * reach, lerpf(a.origin.y, b.origin.y, t), sin(turn) * reach)
+	return Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), t)), at)
 
 
 ## Release the shoulder grip and pose the companion in his own upright frame.

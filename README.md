@@ -117,7 +117,9 @@ The game plays from start to finish:
   enemy ahead, including targets above Dac. The `ricochet` and `charge` upgrades are available for testing
   through `Progress.unlock_ability()` but don't have level pickups yet. Hold the throw button after
   the first shot and release at full charge for triple damage.
-- Saved progress, a pause menu, volume sliders, sounds and music.
+- The title screen flies around Ferry Steps through a day and a night, then swoops down to Dac for the main menu:
+  New Game, Load Game and Options. Tune the flight, the swoop and the length of a day on the `TitleScreen` node.
+- Four save files, a pause menu, settings for volume and camera speed, sounds and music.
 
 Still placeholder: the shapes of the levels, goals and every enemy except the
 grunt, brute, drone, trooper and the four robot animals, and all music.
@@ -125,11 +127,16 @@ The glide, swing and celebration pose the arms from code.
 
 ## What's next
 
-1. A short story that ties the levels and abilities together. To start on it, paste
-   [the story prompt](story/story_prompt.md) into a new thread.
-2. Art for the levels and enemies.
-3. Original music by Dallas.
-4. A release on itch.io.
+The target for the end of March 2027 is the prologue and first act. [The level board](design/levels/README.md)
+lists the levels and the stage each has reached.
+
+1. Write the canon (story, style guide and movement metrics) into `design/`.
+2. The tutorial island: a boat ride from the village, teaching Dac's base movement. To work on a
+   level, ask an Amp thread to start or continue it; the `producing-levels` skill takes it through
+   a brief, a gray-box blockout, art and polish, with Dallas approving each stage.
+3. The forbidden area, then the return to a changed village.
+4. Original music by Dallas.
+5. A release on itch.io.
 
 ## Credits
 

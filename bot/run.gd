@@ -4,9 +4,6 @@ extends SceneTree
 ## Without levels it plays every scene in levels/ that has a BotRoute.
 ## Autoloads don't exist yet when this compiles, so it names no game types and loads the bot at runtime.
 
-const SAVE: String = "user://bot_progress.cfg"
-
-
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -18,9 +15,9 @@ func run() -> void:
 			if file.get_extension() == "tscn":
 				paths.append("levels/" + file)
 	# Godot ignores XDG_DATA_HOME on macOS, so user:// is the player's real folder there. The bot
-	# saves to its own file instead, and the player's save is never written.
+	# plays in save file 0, which the menu never offers, so the player's four files are never written.
 	var progress: Node = root.get_node("Progress")
-	progress.set("path", SAVE)
+	progress.select(0)
 	var failed: int = 0
 	var played: int = 0
 	for path: String in paths:
@@ -52,6 +49,6 @@ func run() -> void:
 			await process_frame
 		level.queue_free()
 		await process_frame
-	DirAccess.remove_absolute(SAVE)
+	DirAccess.remove_absolute(progress.path(0))
 	print("%d of %d routed levels passed" % [played - failed, played])
 	quit(1 if failed > 0 or played == 0 else 0)
