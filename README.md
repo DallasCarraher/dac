@@ -108,11 +108,16 @@ The glide, swing and celebration pose the arms from code.
 
 ## What's next
 
-1. A short story that ties the levels and abilities together. To start on it, paste
-   [the story prompt](story/story_prompt.md) into a new thread.
-2. Art for the levels and enemies.
-3. Original music by Dallas.
-4. A release on itch.io.
+The target for the end of March 2027 is the prologue and first act. [The level board](design/levels/README.md)
+lists the levels and the stage each has reached.
+
+1. Write the canon (story, style guide and movement metrics) into `design/`.
+2. The tutorial island: a boat ride from the village, teaching Dac's base movement. To work on a
+   level, ask an Amp thread to start or continue it; the `producing-levels` skill takes it through
+   a brief, a gray-box blockout, art and polish, with Dallas approving each stage.
+3. The forbidden area, then the return to a changed village.
+4. Original music by Dallas.
+5. A release on itch.io.
 
 ## Credits
 
