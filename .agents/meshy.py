@@ -1,4 +1,8 @@
-"""Generate one island hero part with Meshy v2. No requests without --submit."""
+"""Generate one character part with Meshy v2. No requests without --submit.
+
+Without --refs it uses the island hero's parts. For another character, pass --refs with a
+folder holding <part>/<view>.png, plus --triangles.
+"""
 
 import argparse
 import base64
@@ -41,14 +45,33 @@ def api(path, body=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('part', choices=PARTS)
+    parser.add_argument('part', help=f'Subfolder of --refs; without --refs one of: {", ".join(PARTS)}')
+    parser.add_argument('--refs', type=Path, help='Folder of <part>/<view>.png references (default: island hero)')
+    parser.add_argument('--triangles', type=int, help='Target triangle count (required with --refs)')
+    parser.add_argument('--views', help='Up to four view names, such as "main left back right" (the default)')
+    parser.add_argument('--origin', choices=('center', 'bottom'), default='center',
+                        help='bottom puts the feet at the origin for a one-piece character')
     parser.add_argument('--texture', action='store_true', help='Color an existing completed mesh')
     parser.add_argument('--submit', action='store_true', help='Upload references and spend credits, or resume')
     args = parser.parse_args()
-    triangles, views = PARTS[args.part]
+    if args.refs:
+        references = args.refs.resolve()
+        if not args.triangles:
+            parser.error('--refs needs --triangles.')
+        triangles, views = args.triangles, args.views or 'main left back right'
+    elif args.part in PARTS:
+        references = REFERENCES
+        triangles, views = PARTS[args.part]
+        triangles, views = args.triangles or triangles, args.views or views
+    else:
+        parser.error(f'Unknown island hero part {args.part!r}. Pass --refs for another character.')
+    if not 1 <= len(views.split()) <= 4:
+        parser.error('Meshy takes one to four views per job.')
     images = []
     for view in views.split():
-        path = REFERENCES / args.part / f'{view}.png'
+        path = references / args.part / f'{view}.png'
+        if not path.exists():
+            raise SystemExit(f'Missing {path}. Run split_views.py or check the view names.')
         image = path.read_bytes()
         if not image.startswith(b'\x89PNG\r\n\x1a\n') or len(image) > 20_000_000:
             raise SystemExit(f'Expected a PNG under 20 MB: {path}. Check Git LFS.')
@@ -56,7 +79,7 @@ def main():
 
     body = json.dumps(dict(image_urls=images, ai_model='meshy-7.5', geometry_resolution='standard',
                            image_enhancement=False, should_texture=False, should_remesh=True,
-                           topology='triangle', target_polycount=triangles, origin_at='center',
+                           topology='triangle', target_polycount=triangles, origin_at=args.origin,
                            target_formats=['glb'])).encode()
     folder = ROOT / 'build/meshy' / args.part / hashlib.sha256(body).hexdigest()[:16]
     endpoint, cost = 'multi-image-to-3d', 20
