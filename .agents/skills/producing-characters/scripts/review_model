@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Records a turntable and every animation clip of one or more GLBs, for Dallas to approve:
+#   review_model [--dac] [--flip] <name> <glb> [<glb> ...]
+# --dac stands the island hero beside them for scale. --flip turns models built facing -Z, as Dac is;
+# Meshy output faces +Z and needs no flag. Writes .amp/in/artifacts/<name>_review.mp4
+# and prints triangle, height, bone, clip and texture stats. Runs on an orb or a Mac with Godot 4.8.
+set -euo pipefail
+
+dac=0 flip=0
+while [[ "${1:-}" == --* ]]; do
+  case "$1" in
+    --dac) dac=1 ;;
+    --flip) flip=1 ;;
+    *) echo "Unknown option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+if (($# < 2)); then
+  sed -n '2,6p' "$0" >&2
+  exit 2
+fi
+name="$1"; shift
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(git -C "$here" rev-parse --show-toplevel)"
+glbs=()
+for glb in "$@"; do
+  [[ -f "$glb" ]] || { echo "No such file: $glb" >&2; exit 2; }
+  glbs+=("$(realpath "$glb")")
+done
+out="$repo/.amp/in/artifacts"
+mkdir -p "$out"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# Import first so the island hero, used for scale, is available as res://.
+godot --headless --path "$repo" --import >"$tmp/import.log" 2>&1 || true
+display=()
+if [[ "$(uname)" == Linux && -z "${DISPLAY:-}" ]]; then display=(xvfb-run -a -s "-screen 0 1280x720x24"); fi
+if ! timeout 600 "${display[@]}" godot --path "$repo" --audio-driver Dummy --resolution 1280x720 \
+  --write-movie "$tmp/review.avi" --fixed-fps 30 --script "$here/review.gd" -- "$name" "$dac" "$flip" "${glbs[@]}" \
+  >"$tmp/review.log" 2>&1 || grep -q 'SCRIPT ERROR' "$tmp/review.log"; then
+  echo "Review render failed:" >&2
+  cat "$tmp/review.log" >&2
+  exit 1
+fi
+grep '^STAT' "$tmp/review.log" || true
+ffmpeg -loglevel error -y -i "$tmp/review.avi" -an -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart \
+  "$out/${name}_review.mp4"
+echo "$out/${name}_review.mp4"

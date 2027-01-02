@@ -49,7 +49,8 @@ Write the brief and do the merging yourself. Start child threads only for parts 
 - **One thread per scene file.** Two agents editing one `.tscn` produce a conflict nobody can read. Before running threads in parallel, split the level into sub-scenes that a root scene instances (sections, set pieces, enemies), and give each thread its own. If the level can't be split that way, build it in one thread.
 - **One branch per level**, `level/<level>`. Push it before starting children. Each child branches from it and opens a pull request into it. Nothing reaches `main` before a gate says so.
 - **Orb threads** take what runs on Linux without Dallas: blockout sections, enemies, set pieces, HUD, dialogue, bot runs and clips. An orb starts from what is pushed and sees nothing local.
-- **Threads on Dallas's Mac** take Blender, Meshy and anything he has to play or hear.
+- **Characters and creatures** each get their own orb thread that loads the `producing-characters` skill. Meshy and Blender run on orbs.
+- **Dallas's Mac** is for what he has to play or hear.
 - **A child's prompt** names the brief, the files it owns, the files other threads own, the branch, the check that proves its part (the bot and a clip), and this thread's ID to report to.
 
 Put every child's clips on the gate's review page, so Dallas reviews the level once instead of once per thread.
