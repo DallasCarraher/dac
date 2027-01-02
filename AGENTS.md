@@ -74,6 +74,8 @@ tutors and does not write solutions. Here, write the code.
 - **The title screen** (`menu/title_screen.tscn`) flies around the real Ferry Steps, so changes to the
   island show up there. After moving huts or boats near the wharf, check that the swoop to the menu
   (`SWOOP_GATE`) doesn't pass through them.
+- **The stone wheel** is shared: the title screen and the pause menu each place a `Wheel` and a `Pages`,
+  and every page's words are in `menu/menu_pages.gd`.
 - **Saves** go through the `Progress` autoload to four files: `user://progress.cfg`, then
   `progress_2.cfg` to `progress_4.cfg`. A level run on its own from the editor uses the first. Levels
   are saved under their file name and collectibles under their node name, so renaming either loses

@@ -1,13 +1,16 @@
 extends Control
-## The words inside the wheel: main menu, save files, overwrite question and options. Positioned by its center.
+## The words inside the wheel, for the title screen and the pause menu. Positioned by its center.
 
 ## The highlight moved, so the wheel can turn to match.
 signal moved(index: int, icon: int)
-signal back_to_title
+## The player backed out of the first page.
+signal left
+signal restart_picked
+signal title_picked
 ## A save file was picked. An empty level means a new game.
 signal chosen(slot: int, level: String)
 
-enum Page { NONE, MAIN, NEW, LOAD, CONFIRM, OPTIONS }
+enum Page { NONE, MAIN, PAUSE, NEW, LOAD, CONFIRM, OPTIONS }
 # Places in badges.webp.
 enum Icon { GEM, FLAG, SHELL, BOOK, GEAR, PLAY }
 
@@ -18,6 +21,8 @@ const GOLD := Color(1, 0.83, 0.29)
 const WIDTH: float = 330.0
 
 var page: Page = Page.NONE
+# The page Options goes back to.
+var first: Page = Page.MAIN
 # The save file the overwrite question is about.
 var asked: int = 0
 var items: Array[Control] = []
@@ -43,8 +48,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func go_back() -> void:
 	match page:
-		Page.MAIN:
-			back_to_title.emit()
+		Page.MAIN, Page.PAUSE:
+			left.emit()
 		Page.CONFIRM:
 			open(Page.NEW, asked - 1)
 		Page.NEW:
@@ -52,7 +57,7 @@ func go_back() -> void:
 		Page.LOAD:
 			open(Page.MAIN, 1)
 		Page.OPTIONS:
-			open(Page.MAIN, 2)
+			open(first, 2)
 
 
 func close() -> void:
@@ -67,6 +72,8 @@ func close() -> void:
 func open(next: Page, highlight: int = -1) -> void:
 	close()
 	page = next
+	if page in [Page.MAIN, Page.PAUSE]:
+		first = page
 	match page:
 		Page.MAIN:
 			var saved: bool = range(1, Progress.SLOTS + 1).any(func(slot: int) -> bool: return not Progress.summarize(slot).is_empty())
@@ -77,6 +84,12 @@ func open(next: Page, highlight: int = -1) -> void:
 				add_button("Quit", Icon.FLAG, get_tree().quit)
 			if highlight < 0:
 				highlight = 1 if saved else 0
+		Page.PAUSE:
+			add_heading("Paused")
+			add_button("Resume", Icon.PLAY, go_back)
+			add_button("Restart Level", Icon.SHELL, restart_picked.emit)
+			add_button("Options", Icon.GEAR, open.bind(Page.OPTIONS))
+			add_button("Title Screen", Icon.FLAG, title_picked.emit)
 		Page.NEW, Page.LOAD:
 			add_heading("Choose a save file" if page == Page.NEW else "Load a save file")
 			var newest: int = -1
@@ -180,19 +193,28 @@ func add_slot(slot: int, summary: Dictionary) -> void:
 	button.add_theme_constant_override("line_spacing", -4)
 	disable(button, page == Page.LOAD and summary.is_empty())
 	for state: String in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
-		var plate := StyleBoxFlat.new()
-		plate.bg_color = Color(0.1, 0.36, 0.46, 0.3 if state == "disabled" else 0.72)
-		plate.set_corner_radius_all(14)
-		if state == "focus":
-			plate.draw_center = false
-			plate.border_color = GOLD
-			plate.set_border_width_all(4)
-		button.add_theme_stylebox_override(state, plate)
+		button.add_theme_stylebox_override(state, plate(state))
+
+
+## The teal background of save files and sliders, or the gold outline that goes over it when highlighted.
+func plate(state: String) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.1, 0.36, 0.46, 0.3 if state == "disabled" else 0.72)
+	box.set_corner_radius_all(14)
+	if state == "focus":
+		box.draw_center = false
+		box.border_color = GOLD
+		box.set_border_width_all(4)
+	return box
 
 
 func add_sliders() -> void:
 	var sliders: Control = preload("res://menu/settings_sliders.tscn").instantiate()
 	sliders.add_theme_constant_override("separation", 6)
+	# The sliders draw their rows like buttons.
+	sliders.theme = Theme.new()
+	for state: String in ["normal", "focus"]:
+		sliders.theme.set_stylebox(state, "Button", plate(state))
 	column.add_child(sliders)
 	for row: String in sliders.ROWS:
 		style(sliders.get_node(row + "/Row/Label"), 26)

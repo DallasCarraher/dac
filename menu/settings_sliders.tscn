@@ -1,11 +1,9 @@
 [gd_scene format=3 uid="uid://nph8ivfq13m2"]
 
 [ext_resource type="Script" path="res://menu/settings_sliders.gd" id="1_sliders"]
-[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
 [ext_resource type="AudioStream" path="res://collectible/collect.ogg" id="3_sample"]
 
 [node name="SettingsSliders" type="VBoxContainer"]
-theme = ExtResource("2_theme")
 theme_override_constants/separation = 16
 script = ExtResource("1_sliders")
 

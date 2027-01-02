@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Music, Effects and Camera sliders, shared by the pause menu and the title screen.
+## Music, Effects and Camera sliders, for the Options page.
 
 const ROWS: Array[String] = ["Music", "Effects", "Camera"]
 

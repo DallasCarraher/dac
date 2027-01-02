@@ -75,7 +75,7 @@ func _ready() -> void:
 			node.player = camera
 	pad = not Input.get_connected_joypads().is_empty()
 	pages.moved.connect(wheel.turn_to)
-	pages.back_to_title.connect(leave_menu)
+	pages.left.connect(leave_menu)
 	pages.chosen.connect(start_game)
 	get_viewport().size_changed.connect(lay_out)
 	lay_out()
