@@ -26,7 +26,9 @@ Dallas set this on 2027-01-02. It replaces earlier outlines.
    it to be yet."
 2. **Tutorial island.** "A geyser rock type experience": "we take a boat or something to an island,
    like a new area, nearby to the village" that teaches "the basic movement and like abilities and sort
-   of mechanics of Dac at his like base form before he gets any sort of like upgrades."
+   of mechanics of Dac at his like base form before he gets any sort of like upgrades." The trip is
+   "prompted by the Ruin Keeper, the, like, sage character that's supposed to also be in the village."
+   Swimming and the multi-jump are unlocked here.
 3. **Forbidden area.** The first real level, "similar to how Jak and Daxter does it": collectibles,
    "the first power-up or upgrade", and "a new mechanic", maybe a mini boss. "Two connected, or maybe
    just one for now."
@@ -45,6 +47,7 @@ started developing." They are not part of the story. The level board is in
 | --- | --- |
 | Target for the end of March 2027: the tutorial and "one to two or three, so two or three levels." An ending is not required by then. | Decided, 2027-01-02. Whether the count includes the tutorial is open. |
 | The structure above | Decided, 2027-01-02 |
+| The game opens in the village, and is formatted "much like Jak and Daxter. There won't actually be, like, levels anymore. There will be, like, you know, saved checkpoints." See [gameplay.md](gameplay.md#structure). | Decided, 2027-01-02 |
 | What the forbidden area is, its upgrade, its mechanic and its mini boss | Open |
 | What opens in the village afterwards | Open |
 | The commander fight is "sort of the last fight in the game." | Decided, 2027-01-02 |
@@ -59,7 +62,7 @@ started developing." They are not part of the story. The level board is in
 | The invaders fire "some sort of magical barrels" of unstable Numa. One hits Dac's friend and turns him into a salamander. | Decided, 2026-12-31 |
 | The friend refuses a tiny opening early on and volunteers for it later. | Decided ("Love it"), 2026-12-31 |
 | Whether the friend stays a salamander becomes a hard choice over a longer story. | Decided ("let's run with it"), 2026-12-31 |
-| When the barrel hits the friend, now that the antagonist arrives only after the prologue | Open. See [open_questions.md](open_questions.md). |
+| The friend is a boy for the whole prologue: "Yes he's still a boy." He needs a rigged model "for the beginning, like cinematic, before he gets turned into a salamander." *Inferred:* the barrel hits him when the invaders arrive at the start of act one, and the salamander on Dac's shoulder on the title screen and home island has to go until then. | Decided, 2027-01-02 |
 
 ## Drafts that are not canon
 

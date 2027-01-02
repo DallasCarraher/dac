@@ -48,9 +48,9 @@ tutors and does not write solutions. Here, write the code.
 - The home island (Ferry Steps) is a hub like Jak and Daxter's village. Levels connect to it, and
   finishing one opens a part of the island that was locked. Each area is its own scene. No open
   world or level streaming.
-- Dac starts with only his base movement. The sphere throw, swimming, glide and ring swing are
-  unlocks. An ability also lets the player return to an earlier level for collectibles they could
-  see but not reach.
+- Dac starts with only his base movement: run, single jump and melee. The chained jumps, swimming,
+  sphere throw, glide and ring swing are unlocks. An ability also lets the player return to an
+  earlier area for collectibles they could see but not reach.
 - `levels/level_1.tscn` and `levels/level_2.tscn` are gray-box test areas, not part of the story.
 - Gameplay before art. Use primitives and free placeholder assets (Kenney, Quaternius, Mixamo)
   until a level is fun to play.

@@ -13,8 +13,8 @@
 
 | Place | What is settled | Status |
 | --- | --- | --- |
-| **Ferry Steps**, the home island | The main village and start of the story, with the title sequence. Like Jak and Daxter's village, levels connect to it and finishing one opens a locked part. Houses large enough to walk into, with NPCs who give quests. Expected to "change a lot." The name came from an agent; Dallas uses it. | Decided, 2027-01-02. Name adopted. |
-| **Tutorial island** | A boat ride from the village. Teaches Dac's base movement before any upgrade, like Geyser Rock. | Decided, 2027-01-02. Name and contents open. |
+| **Ferry Steps**, the home island | The main village and start of the story, with the title sequence. Like Jak and Daxter's village, levels connect to it and finishing one opens a locked part. Houses large enough to walk into, with NPCs who give quests. Expected to "change a lot." The game opens here. | Decided, 2027-01-02. The name is open: "I think we just need to name Ferry Steps something else, the name of the village." |
+| **Tutorial island** | A boat ride from the village. Teaches Dac's base movement before any upgrade, like Geyser Rock. The sage sends Dac there. Swimming and the multi-jump are unlocked on it. | Decided, 2027-01-02. Name and layout open. |
 | **Forbidden area** | The first real level. See [story.md](story.md#the-shape-of-the-game). | Decided as a slot, 2027-01-02. Everything else open. |
 | **Tidebell** | An agent concept: a huge ancient bell under the sea that holds a pocket of air. Turning its dials lowers the water inside. A gray box exists (`levels/tidebell.tscn`). Dallas: "would be a good … capstone to finishing … maybe the first act." | Open as to story role. Adopted as a concept. |
 | **Numa chambers** | "Could end up being like mini dungeon levels … to get a power-up or collectibles to achieve a power-up. So they'll need to be much larger and have puzzles and dangers and enemies." Also "moving bridges and hidden chambers." | Decided, 2027-01-02 |
