@@ -95,6 +95,10 @@ func _ready() -> void:
 		add_child(gate)
 		# Keep the lagoon's inland dial clear of the grassy bank.
 		var span := 3.35 if i == 11 else minf(5.5, coast.widths[i] - 0.12)
+		if i == 150:
+			# Keep the seaward foot planted and clear the porch beneath the blue awning.
+			gate.translate_object_local(Vector3.RIGHT*(span-3.0))
+			span = 3.0
 		var rise := 4.25 if i == 11 else 4.8
 		coast.grove.overgrow(gate.transform, span, rise, gates[i])
 		for side: int in [-1, 1]:

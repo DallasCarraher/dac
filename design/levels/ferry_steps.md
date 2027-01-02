@@ -53,12 +53,18 @@ No general quest log, forced tour, new island connections or changes to the moun
 - Reuse: all decks, stairs, collision, rigs, routines, thatch, timbers, cloth, fruit, fish racks, tools, compass, workbench, charts, Current lifts, Solar saw and Bloom gardens. Keep the rest of the island unchanged.
 - New: one painted cloth sheet with Miri’s fish, Pip’s guava, Vela’s compass and Bram’s hammer. Use for signs, rugs and wall hangings. Build open window bays, shutters, braces, plank trim, shelves, baskets, floats, rolled charts, brass hardware and bedding from the village’s existing shapes.
 - Preserve the clear centre of each room. Put personal effects on walls and existing work surfaces. No new walkable surfaces, models for characters, sound or dialogue.
+- Second pass: build curved shingle roofs, bowed bays, carved circular windows, bent ribs, terrace skirts and hanging planters from the existing timber and cloth palette. Give each plot its own roof profile and trade details.
 
 ## Open questions for Dallas
 
 Can you tell who works here from the doorway, and do the new sightlines make the village feel more spacious?
 
 ## Gate log
+
+2027-01-02 · Art · Dallas requested another pass before polish.
+
+1. **Layout:** Break up the square silhouettes. Vary the structure of each home while preserving the approved collision and routes.
+2. **Canon:** Make the homes individually recognizable through their construction and personal details, including the upper village.
 
 2027-01-02 · Blockout · Dallas approved the layout. Move to art.
 

@@ -17,6 +17,19 @@ const Job := Islander.Job
 
 enum House { HOME, MARKET, LOOKOUT, WORKSHOP }
 enum Stitch { FISH, GUAVA, HAMMER, COMPASS }
+enum Crown { PROW, BEACON, SHELL, SPIRE, SADDLE, FAN }
+# Roof shape, rise, sideways lean, dye. Keep the skyline deliberate along the climb.
+const ROOFS := {
+	136: [Crown.SHELL, 3.6, -0.8, Color("b14531")],
+	139: [Crown.SADDLE, 3.9, 0.3, Color("376479")],
+	142: [Crown.SPIRE, 5.9, 1.8, Color("378673")],
+	145: [Crown.FAN, 3.6, -1.7, Color("b94932")],
+	149: [Crown.SHELL, 4.8, 1.1, Color("308786")],
+	153: [Crown.PROW, 3.3, 0.0, Color("a73b54")],
+	157: [Crown.SPIRE, 5.4, -1.6, Color("585296")],
+	161: [Crown.FAN, 4.4, 1.5, Color("368251")],
+	164: [Crown.SADDLE, 4.9, -0.6, Color("b35a2d")],
+}
 const BERRY := Color("c52a63")
 const LEAF := Color("83ae3a")
 
@@ -92,14 +105,14 @@ func _ready() -> void:
 			_beam(Vector3(4.7*side, -3, -1), Vector3(4.7*side, -0.3, 4.8), 0.31, IRONWOOD)
 		var shop := House.WORKSHOP if i in [139, 145, 157] else House.HOME
 		var house := lane.translated_local(Vector3(0, 0, -2.7))
-		_room(house, CEDAR if shop == House.WORKSHOP else [POPPY, JADE, INDIGO][i%3], shop, i%2 == 1)
+		_room(house, CEDAR if shop == House.WORKSHOP else [POPPY, JADE, INDIGO][i%3], shop, i%2 == 1, i)
 		if i%2 == 1:
 			_frame = lane.translated_local(Vector3.UP*6.8)
 			_deck(Vector3(-6.9, 0, -8.5), 12.9, 13, false)
 			for side: int in [-1, 1]:
 				var leg := Vector3(side*5.1, 0, 3.6)
 				_beam(leg, leg + Vector3.DOWN*6.8, 0.37, TEAK)
-			_room(house.translated_local(Vector3.UP*6.8), [JADE, INDIGO, POPPY][i%3], House.HOME)
+			_room(house.translated_local(Vector3.UP*6.8), ROOFS[i][3], House.HOME, false, i)
 			_frame = lane
 			for j: int in 6:
 				# Meet the upper floor flush so the last sideways step needs no jump.
@@ -452,11 +465,80 @@ func _weave(at: Vector3, size: Vector2, motif: Stitch, tilt := Basis.IDENTITY) -
 		_cloth_faces.add_vertex(_frame * (at + tilt * Vector3(xy.x, -xy.y, 0)))
 
 
-func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> void:
+func _planter(at: Vector3, dye: Color) -> void:
+	_round(at, 0.19, 0.34, 0.31, dye)
+	_round(at+Vector3.UP*0.29, 0.37, 0.37, 0.07, ROPE)
+	var root := at+Vector3.UP*0.35
+	for i: int in 11:
+		var dir := Vector3.BACK.rotated(Vector3.UP, i*2.4)
+		var bend := root+dir*0.29+Vector3.UP*(0.34+0.12*sin(i))
+		var wing := dir.cross(Vector3.UP)*0.13
+		var tip := root+dir*(0.51+0.15*sin(i*3))+Vector3.UP*(0.07+0.42*cos(i*4))
+		_quad(root, bend-wing, tip, bend+Vector3.UP*0.07, LEAF)
+		_quad(root, bend+wing, tip, bend+Vector3.UP*0.07, Color("26794a"))
+		if i%3 == 0:
+			_round(bend, 0.035, 0.12, 0.17, POPPY if i%2 else STRAW, 5)
+
+
+func _bay(side: int, paint: Color, style: int) -> void:
+	# The wall bows out over the deck. The sill and hood follow the same arc.
+	var center := Vector3(side*3.85, 0, 4.76)
+	var depth := [0.62, 0.94, 0.46, 0.78][style] as float
+	var prev := center+Vector3.LEFT*1.4
+	for j: int in range(1, 13):
+		var angle := PI*j/12
+		var p := center+Vector3(-1.4*cos(angle), 0, depth*sin(angle))
+		_quad(prev, p, p+Vector3.UP*4.85, prev+Vector3.UP*4.85, paint.lightened(0.035*(j%2)))
+		for h: float in [0.23,1.31,3.8,4.78]:
+			_beam(prev+Vector3.UP*h, p+Vector3.UP*h, 0.12, TEAK if h < 3.8 else IRONWOOD)
+		var lip := Vector3(0,-0.39,0.45)
+		var a := prev+Vector3.UP*4.22
+		var b := p+Vector3.UP*4.22
+		_quad(a,b,b+lip,a+lip, ROPE if j%2 else CEDAR)
+		_quad(a+lip,b+lip,b+lip-Vector3.UP*0.11,a+lip-Vector3.UP*0.11,IRONWOOD)
+		_triangle(center+Vector3.UP*4.85, prev+Vector3.UP*4.85, p+Vector3.UP*4.85, TEAK)
+		prev = p
+	if style == 1:
+		# Folded wooden shutters instead of a second matching porthole.
+		var pane := center+Vector3(0,2.54,depth+0.03)
+		_box(pane, Vector3(1.55,2.03,0.36), IRONWOOD)
+		for j: int in 8:
+			_box(pane+Vector3(0,0.22*(j-3.5),0.21), Vector3(1.33,0.23,0.14), CEDAR, Basis(Vector3.RIGHT,-0.44))
+		for s: int in [-1,1]:
+			_box(pane+Vector3(0,s*0.99,0.17), Vector3(1.93,0.16,0.36), ROPE)
+		return
+	var eye := center+Vector3(0,2.54,depth+0.035)
+	var size := Vector3(1.08 if style == 2 else 0.9, 0.63 if style == 2 else 1.0, 0)
+	for i: int in 24:
+		var a := Vector3.UP.rotated(Vector3.BACK,i*TAU/24)*size
+		var b := Vector3.UP.rotated(Vector3.BACK,(i+1)*TAU/24)*size
+		_triangle(eye, eye+a, eye+b, INK)
+		_quad(eye+a,eye+b,eye+b+Vector3.FORWARD*0.47,eye+a+Vector3.FORWARD*0.47,TEAK)
+		_beam(eye+a,eye+b,0.15,ROPE if i%6 else STRAW)
+		if i%(4 if style == 2 else 6) == 0:
+			_beam(eye,eye+a,0.061,CEDAR)
+	if style == 0:
+		_compass(eye+Vector3.BACK*0.042)
+	else:
+		_box(eye,Vector3.ONE*0.21,STRAW,Basis(Vector3.BACK,PI/4))
+		_planter(center+Vector3(0,0.92,depth+0.22), TEAK)
+		_box(center+Vector3(0,0.84,depth+0.12),Vector3(1.37,0.16,0.69),IRONWOOD)
+
+
+func _room(frame: Transform3D, color: Color, kind: House, upstairs := false, plot := 0) -> void:
 	# Local +Z faces the pier. The deck is also the floor, so there is no sill to catch a foot on.
 	_frame = frame
 	var plaster := SHELL.lerp(color, 0.09)
 	var trim := STRAW if kind in [House.WORKSHOP, House.LOOKOUT] else SHELL
+	var motif := Stitch.COMPASS
+	if kind == House.HOME:
+		match plot:
+			136, 145: motif = Stitch.GUAVA
+			139, 142: motif = Stitch.HAMMER
+			149, 153: motif = Stitch.COMPASS if upstairs else Stitch.FISH
+			157: motif = Stitch.COMPASS
+			161: motif = Stitch.FISH if upstairs else Stitch.GUAVA
+			164: motif = Stitch.FISH
 	for side: int in [-1, 1]:
 		var paint := BERRY if kind == House.MARKET and side > 0 else color
 		_block(Vector3(side*3.85, 2.5, 4.65), Vector3(2.9, 5, 0.3), paint)
@@ -502,12 +584,43 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 				_beam(Vector3(side*3.8+cross, 1.19, 4.88), Vector3(side*3.8-cross, 3.77, 4.88), 0.25, IRONWOOD)
 				for h: float in [1.26,3.7]:
 					_box(Vector3(side*3.8+cross, h, 5.03), Vector3.ONE*0.155, STRAW, Basis(Vector3.BACK, PI/4))
-		elif kind == House.HOME:
-			_box(Vector3(side*3.8, 2.5, 4.83), Vector3(1.65, 1.94, 0.12), INK)
-			for j: int in 7:
-				_box(Vector3(side*3.8, 1.68+j*0.27, 4.93), Vector3(1.46, 0.23, 0.16), CEDAR, Basis(Vector3.RIGHT, -0.26))
-			for h: float in [1.48, 3.52]:
-				_box(Vector3(side*3.8, h, 4.93), Vector3(1.91, 0.14, 0.32), ROPE)
+			if side == (-1 if plot == 139 else 1):
+				var hub := Vector3(side*3.8, 2.48, 5.11)
+				_compass(hub)
+				for tooth: int in 12:
+					var axes := Basis(Vector3.BACK, tooth*TAU/12)
+					_box(hub+axes.y*0.78, Vector3(0.21,0.26,0.19), STRAW, axes)
+		elif kind == House.HOME or (kind == House.LOOKOUT and side < 0):
+			var style := (ROOFS.keys().find(plot)+int(upstairs)*2+int(side > 0))%4 if plot else 0
+			if side > 0 and motif == Stitch.FISH:
+				_weave(Vector3(3.81,2.52,4.86),Vector2(2.16,2.34),motif)
+				for k: int in 7:
+					var end := Vector3(2.87+k*0.31,1.37,4.9)
+					_beam(end,end-Vector3.UP*(0.29+0.12*cos(k*2)),0.047,ROPE)
+			else:
+				_bay(side, paint, style)
+			if side < 0 and motif == Stitch.GUAVA:
+				for j: int in 3:
+					var pot := Vector3(-4.72+j*0.86,2.3+0.48*sin(j*2),6.1)
+					_beam(pot,Vector3(pot.x,4.42,5.26),0.038,ROPE)
+					_planter(pot, BERRY if j == 1 else TEAK)
+		# Bent knees and a laminated arch carry the lintel outside the clear entrance.
+		var spring := 2.55+0.3*motif
+		var previous := Vector3(side*2.53, spring, 5.04)
+		for segment: int in range(1, 9):
+			var angle := segment*PI/16
+			var curve := sin(angle) if motif != Stitch.HAMMER else minf(1.0,1.75*(1.0-cos(angle)))
+			var tip := Vector3(side*2.53*cos(angle), spring+(4.18-spring)*curve, 5.04)
+			_beam(previous, tip, 0.29, IRONWOOD)
+			_beam(previous+Vector3.BACK*0.15, tip+Vector3.BACK*0.15, 0.084, trim)
+			_quad(previous, tip, Vector3(tip.x,4.63,4.93), Vector3(previous.x,4.63,4.93), paint)
+			previous = tip
+		var hook := Vector3(side*2.75, 3.7, 5.47)
+		_beam(hook,Vector3(side*2.5,4.12,4.68),0.1,TEAK)
+		_beam(hook,hook-Vector3.UP*0.52,0.036,ROPE)
+		_round(hook-Vector3.UP*0.93,0.14,0.24,0.42,STRAW,8)
+		_round(hook-Vector3.UP*0.52,0.29,0.08,0.15,IRONWOOD,8)
+		_round(hook-Vector3.UP*1.02,0.1,0.2,0.1,TEAK,8)
 	_block(Vector3(0, 4.45, 4.65), Vector3(4.8, 1.1, 0.3), TEAK)
 	_box(Vector3(0, 4.91, 4.77), Vector3(10.75, 0.26, 0.56), IRONWOOD)
 	_box(Vector3(0, 4.75, 4.99), Vector3(10.62, 0.09, 0.14), trim)
@@ -524,10 +637,37 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 		for side: int in [-1,1]:
 			_beam(Vector3(side*5,3.65,z), Vector3(side*3.86,4.8,z),0.21,IRONWOOD)
 	if upstairs:
-		_box(Vector3(0, 5.94, 0), Vector3(10.6, 1.4, 9.6), TEAK)
+		# Exposed ribs carry the projecting balcony instead of a solid storey of wood.
+		for j: int in 9:
+			var rib := Vector3((j-4)*1.24, 5.31, 4.65)
+			_beam(rib, rib+Vector3(0, 1.26, 2.42), 0.23, IRONWOOD)
+			_box(rib+Vector3(0, 1.17, 1.51), Vector3(0.29, 0.25, 2.37), CEDAR)
+			_box(rib+Vector3(0, 1.17, 2.66), Vector3(0.32, 0.32, 0.12), STRAW)
+		for j: int in 4:
+			_box(Vector3(0, 5.42+j*0.32, 0), Vector3(10.3, 0.31, 9.24), color if j%2 else TEAK)
+		if plot in [145,149,161]:
+			# Shade the bench with a side sail, leaving the stairs and doorway open.
+			var side := -1 if plot == 145 else 1
+			for i: int in 10:
+				var a := Vector3(side*(1.46+i*0.37),5.46,5.11)
+				var b := a+Vector3.RIGHT*side*0.37
+				var edge := Vector3(0,-1.18,2.11)
+				var seam := edge*0.5-Vector3.UP*0.3
+				var dye := SHELL if i%3 == 0 else color
+				_quad(a,b,b+seam,a+seam,dye)
+				_quad(a+seam,b+seam,b+edge,a+edge,dye)
+				_triangle(a+edge,b+edge,(a+b)*0.5+edge-Vector3.UP*0.31,dye)
+			_beam(Vector3(side*1.46,4.28,7.22),Vector3(side*5.16,4.28,7.22),0.13,IRONWOOD)
+			_beam(Vector3(side*1.46,4.28,7.22),Vector3(side*1.46,6.45,7.16),0.055,ROPE)
+			_beam(Vector3(side*5.16,4.28,7.22),Vector3(side*5.1,3.48,6.3),0.14,TEAK)
 	else:
-		_frame = frame.translated_local(Vector3.UP*2.45).scaled_local(Vector3(1.82, 1, 1.8))
-		_thatch(color, 2.6)
+		if kind == House.MARKET:
+			_canopy(Crown.PROW, 3.2, 0.0, JADE)
+		elif kind == House.LOOKOUT:
+			_canopy(Crown.BEACON, 3.7, 0.0, INDIGO)
+		else:
+			var roof: Array = ROOFS[plot]
+			_canopy(roof[0], roof[1], roof[2], roof[3])
 	_frame = frame
 	match kind:
 		House.MARKET:
@@ -551,7 +691,6 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 		House.LOOKOUT:
 			_block(Vector3(2.2, 0.5, 2.4), Vector3(1.1, 1, 2.4), TEAK)
 			_box(Vector3(2.2, 1.02, 2.4), Vector3(0.94, 0.04, 1.7), SHELL)
-			_compass(Vector3(-3.8, 2.5, 4.82))
 			_weave(Vector3(3.8, 2.53, 4.83), Vector2.ONE*2.12, Stitch.COMPASS)
 			_weave(Vector3(0, 0.025, -0.8), Vector2.ONE*3.45, Stitch.COMPASS, Basis(Vector3.RIGHT, -PI/2))
 			for side: int in [-1, 1]:
@@ -562,7 +701,7 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 					_round(roll+Vector3.UP*0.31, 0.13, 0.13, 0.1, INDIGO)
 			for i: int in 7:
 				_box(Vector3(2.18+0.21*sin(i), 1.046, 1.76+0.2*i), Vector3(0.12, 0.01, 0.09), JADE, Basis(Vector3.UP, i))
-			var mast := Vector3.UP*7.6
+			var mast := Vector3.UP*11.65
 			_beam(mast, mast+Vector3.UP*1.72, 0.11, IRONWOOD)
 			_round(mast+Vector3.UP*1.66, 0.14, 0.03, 0.25, STRAW)
 			for i: int in 5:
@@ -585,8 +724,22 @@ func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> 
 			_box(Vector3(-3.8, 0.9, -0.52), Vector3(1.54, 0.08, 2.16), color)
 			for z: float in [-1.38, -1.21, 0.34]:
 				_box(Vector3(-3.8, 0.95, z), Vector3(1.54, 0.03, 0.07), SHELL)
-			var pattern := Stitch.COMPASS if color == INDIGO else (Stitch.FISH if color == JADE else Stitch.GUAVA)
-			_weave(Vector3(-1.41, 0.025, -0.68), Vector2.ONE*2.54, pattern, Basis(Vector3.RIGHT, -PI/2))
+			_weave(Vector3(-3.44, 2.97, -4.38), Vector2.ONE*2.05, motif)
+			match motif:
+				Stitch.FISH:
+					for j: int in 5:
+						var buoy := Vector3(2.48+j*0.47,2.39+0.3*cos(j*1.5),-4.25)
+						_beam(buoy,Vector3(buoy.x,4.61,-4.4),0.04,ROPE)
+						_round(buoy,0.08,0.2,0.29,POPPY)
+						_round(buoy+Vector3.UP*0.29,0.2,0.07,0.24,SHELL)
+				Stitch.COMPASS:
+					_compass(Vector3(3.46, 2.84, -4.42))
+				Stitch.HAMMER:
+					_tool_rack(Vector3(3.5, 2.77, -4.46))
+				Stitch.GUAVA:
+					for i: int in 3:
+						_planter(Vector3(2.58+0.86*i,1.49,-4.19),color)
+			_weave(Vector3(-1.41, 0.025, -0.68), Vector2.ONE*2.54, motif, Basis(Vector3.RIGHT, -PI/2))
 			_round(Vector3(3.75, 0.9, -0.45), 0.22, 0.45, 0.21, TEAK)
 			for i: int in 4:
 				_guava(Vector3(3.75+0.21*cos(i*1.57), 1.19, -0.45+0.21*sin(i*1.57)), i)
@@ -695,6 +848,79 @@ func _market_canvas() -> void:
 		var hem := p+Vector3(0,-0.22,0.07)
 		_quad(p-x, p+x, hem+x, hem-x, dye)
 		_triangle(hem-x, hem+x, hem+Vector3.DOWN*0.12, dye)
+
+
+func _canopy(shape: Crown, rise: float, lean: float, dye: Color) -> void:
+	# Loft overlapping courses from a soft-cornered eave to a round or boat-shaped ridge.
+	var courses := ceili(rise*1.5)+1
+	var last := PackedVector3Array()
+	for row: int in courses+1:
+		var t := float(row)/courses
+		var ring := PackedVector3Array()
+		var radius := 1.0-t
+		if shape == Crown.SHELL:
+			radius = sqrt(1.0-t*t)
+		elif shape in [Crown.SPIRE, Crown.BEACON]:
+			radius = pow(1.0-t, 1.7)
+		for j: int in 64:
+			var a := TAU*j/64
+			var x := sin(a)
+			var z := cos(a)
+			var corner := pow(pow(x, 6)+pow(z, 6), -1.0/6.0)
+			var width := 6.04*lerpf(corner, 1.0, t)*radius
+			var p := Vector3(x*width, 5.11+rise*t, z*width*0.93)
+			p.x += lean*t*t
+			p.y += (0.23*cos(4*a)+0.08*sin(7*a))*radius
+			match shape:
+				Crown.PROW:
+					p.x += 4.1*x*t
+					p.y += 1.72*pow(x, 4)*t+0.5*x*x
+				Crown.SADDLE:
+					p.z += 3.2*z*t
+					p.y += z*z*(0.42+1.18*t)
+				Crown.FAN:
+					p.x += 2.55*x*t
+					p.y += x*lean*0.68*t+0.45*sin(3*a)*radius
+				Crown.BEACON:
+					p += Vector3(x,0,z)*1.44*t
+			ring.append(p)
+		if row > 0:
+			for j: int in 64:
+				var k := (j+1)%64
+				var lip := Vector3(sin(j*TAU/64),0,cos(j*TAU/64))*0.28
+				var a := last[j]+lip
+				var b := last[k]+lip.rotated(Vector3.UP, TAU/64)
+				var mid := (a+b)*0.5+Vector3.DOWN*(0.09+0.055*sin(j*37+row))
+				var top := (ring[j]+ring[k])*0.5
+				var reed := CEDAR.lerp(STRAW, 0.36+0.4*t)
+				if row == 1 or row == courses or (row == 3 and shape != Crown.PROW):
+					reed = dye
+				reed = reed.lightened(0.08+0.085*cos(j*4.67+row))
+				_quad(last[j], last[k], b, a, IRONWOOD)
+				_triangle(a, b, mid, TEAK)
+				_quad(a, mid, top, ring[j], reed)
+				_quad(mid, b, ring[k], top, reed.darkened(0.14))
+				if row == 1:
+					var seat := Vector3(0.8,0,0.79)
+					_quad(last[j],last[k],last[k]*seat+Vector3.UP*4.93,last[j]*seat+Vector3.UP*4.93,TEAK)
+					if j%4 == 0:
+						_beam(last[j]*seat+Vector3.UP*4.84, a, 0.16, IRONWOOD)
+		last = ring
+	var peak := Vector3(lean, 5.11+rise, 0)
+	if shape == Crown.BEACON:
+		_round(peak-Vector3.UP*0.18, 1.62, 1.57, 0.32, TEAK, 16)
+		_round(peak, 1.29, 1.29, 1.62, STRAW, 16)
+		for j: int in 12:
+			var post := peak+Vector3.BACK.rotated(Vector3.UP, TAU*j/12)*1.36
+			_beam(post, post+Vector3.UP*1.65, 0.15, IRONWOOD)
+		_round(peak+Vector3.UP*1.55, 1.94, 1.94, 0.17, ROPE, 16)
+		_round(peak+Vector3.UP*1.72, 2.08, 0.19, 1.38, dye, 16)
+	elif shape in [Crown.SHELL, Crown.SPIRE]:
+		_round(peak-Vector3.UP*0.12, 0.53, 0.23, 0.48, TEAK)
+		_round(peak+Vector3.UP*0.36, 0.32, 0.04, 0.86, STRAW)
+	else:
+		for j: int in range(32) if shape == Crown.SADDLE else range(16,48):
+			_beam(last[j], last[j+1], 0.28, ROPE if j%4 == 0 else IRONWOOD)
 
 
 func _thatch(color: Color, rise: float) -> void:
