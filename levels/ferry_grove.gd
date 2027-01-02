@@ -15,6 +15,81 @@ func _ready() -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 
+func reef() -> void:
+	# Two arms leave a channel between the moorings and open ocean.
+	for j: int in range(-4, 24):
+		if j in [8, 9, 10]:
+			continue
+		var out := Vector3.RIGHT.rotated(Vector3.UP, j*0.033)
+		var at := out*(231.0 - 1.7*maxi(0, j-11) + 2.5*sin(j*0.68))
+		var crest := at + Vector3.UP*(1.0 + 6.0*pow(cos(j*0.39), 4))
+		rock(at - Vector3.UP*3, crest, Vector3.ONE*9, Color("996452"))
+		rock(crest - Vector3.UP*0.6, crest + Vector3.UP, Vector3.ONE*6, GREENS[j%4])
+		if j%2 == 0:
+			palm(crest, -out, 6.0 + 2.0*cos(j))
+		if j%6 == 0:
+			finish()
+	finish()
+
+
+func cove(corner: Vector3) -> void:
+	# Fold the cliff around the back of spawn, leaving the middle open to the boats.
+	for j: int in range(-4, 2):
+		var foot := corner + Vector3(2.6*j - 1.6, 0, 2.7 - 0.38*j*j)
+		var top := foot + Vector3.UP*(6.4 - j + 1.6*cos(j*2.2))
+		rock(foot - Vector3.UP*3, top, Vector3.ONE*3.8, Color("a87354"))
+		rock(top - Vector3.UP, top + Vector3.UP*0.5, Vector3.ONE*3.0, GREENS[j%4])
+		palm(top, Vector3.RIGHT, 5.0 + cos(j))
+		rosette(foot + Vector3.FORWARD*3.6, 1.4, true)
+	for j: int in 5:
+		var base := corner + Vector3(9 + j*1.35, 0, -1.7 + sin(j))
+		rock(base - Vector3.UP*2, base + Vector3.UP*(0.45 + 0.4*j), Vector3.ONE*1.65, Color("95634a"))
+		rosette(base + Vector3.FORWARD*1.3, 1.1, j%2 == 0)
+	palm(corner + Vector3(10, 0, -3.2), Vector3.LEFT, 7.2)
+	finish()
+	# Windward Village's outer bank drops fifty metres into the bay. Keep the
+	# terraces below its playable rim, and stagger the shelves across the face.
+	for i: int in range(142, 164):
+		var rim: Vector3 = get_parent().profile(i)[6]
+		var out := rim.slide(Vector3.UP).normalized()
+		var base := rim.slide(Vector3.UP) + out*9.0 - Vector3.UP*4
+		for tier: int in 3:
+			var top := rim - Vector3.UP*(4.5 + (2-tier)*15.0 + 3.2*sin(i*1.4 + tier))
+			top += out*(10.0 - tier*4.2 + 2.0*cos(i))
+			rock(base, top, Vector3.ONE*9, Color("905e52").darkened(0.12*tier))
+			rock(top - Vector3.UP*1.5, top + Vector3.UP, Vector3.ONE*7.2, GREENS[(i+tier)%4])
+			if tier < 2 and (i+tier)%2 == 0:
+				palm(top + out*3, out, 6.5)
+			base = top - Vector3.UP*4
+		if i%6 == 1:
+			finish(175.0)
+	finish(175.0)
+
+
+func basin(path: PackedVector3Array) -> void:
+	# The trail curls around a drowned valley. Build the opposite wall and its canopy.
+	for i: int in range(46, 88):
+		var out := path[i].slide(Vector3.UP).normalized()
+		var spread := 19.0 + 29.0*sin(PI*(i-46)/42.0)
+		var foot := path[i].slide(Vector3.UP) + out*spread
+		var crown := foot + Vector3.UP*(22.0 + 7.0*sin(i*0.57) + 3.5*cos(i*1.9))
+		var shelf := foot.lerp(crown, 0.48) - out*3.5
+		rock(foot - Vector3.UP*5, shelf, Vector3.ONE*10, Color("635363"))
+		rock(shelf - Vector3.UP*3, crown, Vector3.ONE*8, Color("8a5b49"))
+		for at: Vector3 in [shelf, crown]:
+			rock(at - Vector3.UP, at + Vector3.UP, Vector3.ONE*6, GREENS[i%4])
+			banyan(at, -out, out.cross(Vector3.UP), true)
+			palm(at - out*3, -out, 8.5)
+		if i in [62, 63, 69]:
+			var lip := foot - out*11.0 - Vector3.UP*0.55
+			var half := out.cross(Vector3.UP)*3.8
+			rock(shelf - Vector3.UP*4, crown - out*7, Vector3.ONE*7, Color("615560"))
+			get_parent().waterfall(lip-half, lip+half, -out, crown.y)
+		if i%6 == 0:
+			finish()
+	finish()
+
+
 func plant(i: int, center: Vector3, edge: PackedVector3Array, previous: PackedVector3Array, low: Vector3, clear: bool) -> void:
 	var crest := edge[1]
 	var foot := edge[3]
@@ -23,10 +98,10 @@ func plant(i: int, center: Vector3, edge: PackedVector3Array, previous: PackedVe
 	var along := right.cross(Vector3.UP)
 	var stone := Color("a87759") if i < 150 else Color("667188")
 	var width := center.distance_to(rim)
-	var jungle := i/25 in [2, 4, 5, 7, 8, 10] or (i >= 12 and i < 23)
+	var jungle := i/25 in [2, 4, 7, 8, 10] or (i >= 70 and i < 90)
 	if jungle or i % 3 == 0:
 		banyan(foot + right*0.68, right, along, jungle)
-	if jungle and clear and i % 3 == 1 and width > 4.2:
+	if jungle and clear and i % 3 == 1 and width > 4.2 and not (i >= 55 and i <= 70):
 		banyan(rim - right*0.48, -right, along, true)
 	# Offset overlapping rock faces and their grassy caps along the cliff line.
 	for j: int in 3:
@@ -43,7 +118,7 @@ func plant(i: int, center: Vector3, edge: PackedVector3Array, previous: PackedVe
 		palm(crest - right * 0.8 - Vector3.UP, -right, rng.randf_range(4.0, 8.0))
 	if clear and width > 4.2 and (i % 4 == 1 or i == 0):
 		palm(foot + right * 1.45 - Vector3.UP*0.28, right, rng.randf_range(4.4, 7.0))
-	if clear and i > 5 and i % 7 == 0:
+	if clear and i > 18 and i % 7 == 0 and not (i >= 55 and i <= 70):
 		palm(rim - right * 0.65 - Vector3.UP*0.22, right, rng.randf_range(4.5, 7.6))
 	for side: int in [-1, 1]:
 		if side > 0 and (not clear or i <= 3):
@@ -72,12 +147,12 @@ func plant(i: int, center: Vector3, edge: PackedVector3Array, previous: PackedVe
 		finish()
 
 
-func finish() -> void:
+func finish(view_distance: float = 96.0) -> void:
 	var batch := MeshInstance3D.new()
 	surface.set_material(paint)
 	surface.generate_normals()
 	batch.mesh = surface.commit()
-	batch.visibility_range_end = 96.0
+	batch.visibility_range_end = view_distance
 	add_child(batch)
 	surface.clear()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)

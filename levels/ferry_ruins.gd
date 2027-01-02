@@ -10,18 +10,36 @@ const LIGHT := Color("58ffea")
 
 var _stone := SurfaceTool.new()
 var _inlay := SurfaceTool.new()
+var lantern: ArrayMesh
+var unlit := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	var coast: Variant = get_parent()
+	unlit.albedo_color = Color("609b93")
+	unlit.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_begin()
+	_course(Vector3.DOWN*0.38, 0.57, 0.51, 0.58, JADE)
+	_course(Vector3.UP*0.2, 0.52, 0.39, 0.13, SANDSTONE)
+	_course(Vector3.UP*0.33, 0.36, 0.29, 0.6, IVORY)
+	_course(Vector3.UP*0.93, 0.31, 0.51, 0.18, JADE)
+	_course(Vector3.UP*1.11, 0.51, 0.49, 0.08, GOLD)
+	_course(Vector3.UP*1.19, 0.38, 0.38, 0.72, LIGHT)
+	for j: int in 4:
+		var post := Vector3(0.29, 1.19, 0.29).rotated(Vector3.UP, j*PI/2)
+		_course(post, 0.06, 0.06, 0.72, JADE)
+	_course(Vector3.UP*1.91, 0.59, 0.59, 0.08, GOLD)
+	_course(Vector3.UP*1.99, 0.59, 0.22, 0.24, JADE)
+	_course(Vector3.UP*2.23, 0.21, 0.08, 0.2, GOLD)
+	_course(Vector3(0, 0.64, 0.26), 0.29, 0.27, 0.11, JADE, true)
+	_spiral(Vector3(0, 0.64, 0.38), 0.24)
+	lantern = _mesh()
 	# Number of surviving arch stones on each bank, from the spring line up.
 	# Keep a separate batch per gate so the far side of the island culls away.
 	var gates := {11: [7, 7], 75: [5, 1], 150: [2, 6], 198: [4, 0],
 		201: [7, 7], 203: [1, 5], 222: [6, 2], 250: [0, 4], 291: [7, 7], 294: [3, 1]}
 	for i: int in gates:
-		for batch: SurfaceTool in [_stone, _inlay]:
-			batch.begin(Mesh.PRIMITIVE_TRIANGLES)
-			batch.set_smooth_group(-1)
+		_begin()
 		var span := minf(5.5, coast.widths[i] - 0.12)
 		var rise := 4.25 if i == 11 else 4.8
 		for side: int in [-1, 1]:
@@ -32,10 +50,26 @@ func _ready() -> void:
 				_pier(Vector3(side * (span + 2.1), 0, 0.6), 2.1 + count * 0.81)
 		if gates[i][0] == 7:
 			_crest(Vector3.UP * (rise + span))
-		_finish_gate(i, Transform3D(coast.heading(i), coast.path[i]))
+		_finish("TideGate%d" % i, Transform3D(coast.heading(i), coast.path[i]))
+	# Match the frames in ferry_coast.landmark(); all collision stays there.
+	for i: int in [154, 214, 256]:
+		_begin()
+		var base: Vector3 = coast.path[i].lerp(coast.loop_point(i), 0.5)
+		var facing: Basis = coast.heading(i)
+		if i == 214:
+			_shrine()
+		else:
+			_dial(i == 256, facing)
+		_finish("LandmarkRelief%d" % i, Transform3D(facing, base))
 
 
-func _finish_gate(i: int, frame: Transform3D) -> void:
+func _begin() -> void:
+	for batch: SurfaceTool in [_stone, _inlay]:
+		batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+		batch.set_smooth_group(-1)
+
+
+func _mesh() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for batch: SurfaceTool in [_stone, _inlay]:
 		var mat := StandardMaterial3D.new()
@@ -51,9 +85,13 @@ func _finish_gate(i: int, frame: Transform3D) -> void:
 		batch.index()
 		batch.commit(mesh)
 		batch.clear()
+	return mesh
+
+
+func _finish(label: String, frame: Transform3D) -> void:
 	var gate := MeshInstance3D.new()
-	gate.name = "TideGate%d" % i
-	gate.mesh = mesh
+	gate.name = label
+	gate.mesh = _mesh()
 	gate.transform = frame
 	gate.visibility_range_end = 140.0
 	add_child(gate)
@@ -163,3 +201,83 @@ func _spiral(center: Vector3, radius: float) -> void:
 			_quad(a, b, q, p, LIGHT)
 		a = p
 		b = q
+
+
+func _shrine() -> void:
+	for tier: int in 5:
+		var half := (7.4 - tier*1.35)*0.5
+		var count := 7 - tier
+		var block := 2.0*half/count
+		for side: int in 4:
+			var out := Vector3.BACK.rotated(Vector3.UP, side*PI/2)
+			var right := Vector3.UP.cross(out)
+			var center := Vector3.UP*(1.675 + tier*1.35) + out*half
+			for j: int in count:
+				var face := center + right*((j+0.5)*block - half) + out*0.07
+				var x := right*(block*0.5 - 0.025)
+				var y := Vector3.UP*0.46
+				var tint := IVORY.lerp(SANDSTONE, 0.3*((tier+j)%3))
+				_quad(face-x-y, face-x+y, face+x+y, face+x-y, tint)
+				for edge: Vector3 in [face-x, face+x]:
+					_quad(edge-y, edge+y, edge+y-out*0.08, edge-y-out*0.08, SANDSTONE)
+				if (j+tier)%2:
+					var gem := face + out*0.025
+					_quad(gem-y, gem-x*0.8, gem+y, gem+x*0.8, JADE)
+					gem += out*0.02
+					_quad(gem-y*0.6, gem-x*0.4, gem+y*0.6, gem+x*0.4, LIGHT)
+			var span := right*(half+0.08)
+			for sign_y: int in [-1, 1]:
+				var lip := center + Vector3.UP*sign_y*0.46 + out*0.08
+				var bevel := lip + Vector3.UP*sign_y*0.15 - out*0.08
+				_quad(lip-span, lip+span, bevel+right*half, bevel-right*half, GOLD if sign_y < 0 else MOSS)
+		_trailing_moss(Vector3(half-0.44, 2.25+tier*1.35, half+0.11))
+	_course(Vector3.UP*7.75, 1.0, 0.68, 0.42, JADE)
+	_crest(Vector3.UP*10)
+
+
+func _dial(garden: bool, facing: Basis) -> void:
+	for j: int in 4:
+		var foot := Vector3.UP*(1.0+j)
+		var r := 2.42 - j*0.43
+		_course(foot, r, r-0.29, 0.65, IVORY if j%2 else SANDSTONE)
+		_course(foot+Vector3.UP*0.65, r-0.29, r-0.26, 0.1, GOLD)
+		_course(foot+Vector3.UP*0.75, r-0.26, r-0.4, 0.25, JADE)
+	_course(Vector3.UP*5, 0.77, 1.52, 0.66, GOLD)
+	_course(Vector3.UP*5.66, 1.52, 1.45, 0.18, LIGHT)
+	_course(Vector3.UP*5.84, 1.45, 1.9, 0.52, JADE)
+	var hub := Vector3.UP*8
+	_course(hub+Vector3.BACK*1.1, 1.26, 1.07, 0.57, GOLD, true)
+	_course(hub+Vector3.BACK*1.67, 1.03, 1.03, 0.07, JADE, true)
+	_spiral(hub+Vector3.BACK*1.76, 0.96)
+	# Hour marks follow the plane of each hoop, even on the tilted outer dial.
+	for j: int in 3:
+		var tilt := Basis(Vector3.RIGHT, 0.18 if garden else 1.05+j*0.5)
+		var center := hub + Vector3.UP*(j*2 if garden else 0)
+		var r := 3.16 + j*0.86
+		for k: int in 24:
+			var ray := tilt * Vector3.BACK.rotated(Vector3.UP, k*TAU/24)
+			var major := k%3 == 0 and j == 2
+			var wing := ray.cross(tilt.y)*(0.38 if major else 0.14)
+			var root := center + ray*r
+			var tip := root + ray*(1.24 if major else 0.44)
+			var ridge := root + tilt.y*0.26
+			for flank: Vector3 in [root-wing, root+wing]:
+				_quad(root-ray*0.42, flank, tip, ridge, GOLD if major else IVORY)
+			_quad(root-wing*0.65, ridge, root+wing*0.65, root-tilt.y*0.26, LIGHT)
+	if garden:
+		# The eight floating islands use world axes, not the trail's heading.
+		for j: int in 8:
+			var radial := facing.inverse() * Vector3.RIGHT.rotated(Vector3.UP, j*PI/4)
+			var at := hub + radial*5 + Vector3.UP*(j%3)*2
+			_course(at-Vector3.UP*0.78, 0.96, 1.25, 0.38, GOLD)
+			_course(at-Vector3.UP*0.4, 1.25, 1.46, 0.35, MOSS)
+			_trailing_moss(at + Vector3.BACK*1.39)
+			var bud := at + Vector3.UP*0.45
+			_course(bud, 0.36, 0.18, 0.62, LIGHT)
+			for k: int in 12:
+				var leaf := Vector3.RIGHT.rotated(Vector3.UP, k*TAU/12)
+				var edge := leaf.cross(Vector3.UP)*0.34
+				var mid := bud + leaf*0.54 + Vector3.UP*0.24
+				var tip := bud + leaf*(1.46 if k%2 else 0.82) + Vector3.UP*(0.55 if k%2 else 1.13)
+				var tint := Color("398862") if k%2 else Color("ff7865")
+				_quad(bud, mid-edge, tip, mid+edge, tint)

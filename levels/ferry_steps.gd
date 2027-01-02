@@ -33,6 +33,15 @@ func _ready() -> void:
 			var area := BoxShape3D.new()
 			area.size = Vector3(coast.widths[i]*2, 6, 1.5)
 			pad.get_node("Collision").shape = area
+			# Keep the trigger and respawn on the trail, with the lamp off to one side.
+			pad.get_node("Mesh").hide()
+			var lamp := MeshInstance3D.new()
+			lamp.name = "Lantern"
+			lamp.mesh = coast.ruins.lantern
+			lamp.set_surface_override_material(1, coast.ruins.unlit)
+			lamp.position.x = -1.8 if i in Coast.SHOALS else -2.4
+			lamp.visibility_range_end = 75.0
+			pad.add_child(lamp)
 			pad.body_entered.connect(reach_pad.bind(i, pad))
 			add_child(pad)
 	super()
@@ -46,6 +55,14 @@ func _ready() -> void:
 func reach_pad(body: Node3D, i: int, pad: Area3D) -> void:
 	if body == player and i > checkpoint:
 		checkpoint = i
+		var lamp: MeshInstance3D = pad.get_node("Lantern")
+		lamp.set_surface_override_material(1, null)
+		var glow := OmniLight3D.new()
+		glow.position.y = 1.55
+		glow.light_color = coast.ruins.LIGHT
+		glow.omni_range = 4.2
+		glow.light_energy = 5.0
+		lamp.add_child(glow)
 	elif body == player:
 		# Don't let a previously skipped pad replace a later save on the way down.
 		pad.active = true

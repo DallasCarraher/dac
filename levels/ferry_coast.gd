@@ -2,8 +2,8 @@ extends Node3D
 ## The trail is measured in six-metre stretches. Each row is one section of the climb.
 
 const SECTIONS := [
-	"Ferry Beach", "Needle Point", "Palm Hollow", "The Old Quay",
-	"Sunberry Grove", "The Hot Springs", "Windward Steps", "Kite Ridge",
+	"Ferry Lagoon", "Needle Point", "Jungle Basin", "The Old Quay",
+	"Sunberry Grove", "The Hot Springs", "Windward Village", "Kite Ridge",
 	"Orchard Ruins", "Ember Pass", "Cloud Gardens", "Beacon Head",
 ]
 const LENGTH := 25
@@ -34,6 +34,7 @@ var bridges: Dictionary[int, StaticBody3D]
 var terrain := SurfaceTool.new()
 var faces := PackedVector3Array()
 var materials: Dictionary[Color, StandardMaterial3D]
+var ruins := preload("res://levels/ferry_ruins.gd").new()
 
 
 func _ready() -> void:
@@ -43,6 +44,14 @@ func _ready() -> void:
 	for i: int in FINISH + 3:
 		var radius := sqrt(185.0 * 185.0 - 110.0 * i)
 		var bend := smoothstep(5, 18, i) * (6.0 * sin(i * 0.21) + 3.0 * sin(i * 0.47))
+		# Cut into the shoreline behind the reef, then turn inland below the falls.
+		var bay := smoothstep(6, 14, i) * (1.0 - smoothstep(14, 24, i))
+		# Level the approach too: the lift bridge overlaps the bank by 90 cm.
+		var climb := i - clampi(i-78, 0, 3)
+		var basin := smoothstep(44, 65, i) * (1.0 - smoothstep(68, 90, climb))
+		bend -= 14.0*bay + 21.0*basin
+		if i >= 130 and i <= 171:
+			bend = lerpf(bend, 9.0*sin((i-130)*0.16), smoothstep(130, 136, i)*(1.0-smoothstep(164, 171, i)))
 		var loop := 0.0
 		for center: int in CLEARINGS:
 			# Long approaches to the ridge and shrine, a short turn off the raft at Sunberry.
@@ -55,11 +64,11 @@ func _ready() -> void:
 				loop = CLEARINGS[center] * (1.0 - smoothstep(0.0, reach, absi(i-center)))
 		loops.append(loop)
 		var point := Vector3.RIGHT.rotated(Vector3.UP, angle) * (radius + bend - loop*0.44)
-		point.y = height
+		point.y = height - 17.0*basin
 		path.append(point)
-		widths.append(5.0 + 1.5 * sin(i * 0.35) + 3.0 * maxf(0, cos(i * TAU / LENGTH)))
+		widths.append(5.0 + 1.5 * sin(i * 0.35) + 3.0 * maxf(0, cos(i * TAU / LENGTH)) + 3.5*bay + 2.5*basin)
 		angle += 6.0 / radius
-		if i >= 6 and not BRIDGES.has(i) and not BRIDGES.has(i - 1):
+		if i >= 18 and not BRIDGES.has(i) and not BRIDGES.has(i - 1):
 			height += 0.27 + 0.22 * sin(i * 0.16)
 		if i + 1 in STEPS:
 			height += 1.1
@@ -76,9 +85,19 @@ func _ready() -> void:
 	terrain.set_material(mat)
 	var grove := preload("res://levels/ferry_grove.gd").new()
 	add_child(grove)
+	grove.reef()
+	grove.basin(path)
 	var previous := profile(0)
 	for v: int in previous.size():
 		previous[v].z += 10.0
+	# Turn the cut end of the trail into a sheltered beach, sloping into the lagoon.
+	var lip := previous.duplicate()
+	for j: int in range(3, 7):
+		lip[j] += Vector3(0, -1.4, 3.5 - absf(j - 4.5))
+	for j: int in range(3, 6):
+		quad(previous[j], previous[j+1], lip[j+1], lip[j], TURF[0], true, j-3)
+	var corner := previous[3] + Vector3.RIGHT*5 + Vector3.DOWN*0.35
+	quad(previous[3], corner, corner + Vector3.UP*7, previous[1], Color("995f46"), true)
 	for i: int in path.size():
 		var edge := profile(i)
 		var zone := mini(i / LENGTH, SECTIONS.size() - 1)
@@ -131,6 +150,7 @@ func _ready() -> void:
 		if i in CLEARINGS:
 			landmark(i)
 	grove.finish()
+	grove.cove(corner)
 	terrain.generate_normals()
 	var mountain := MeshInstance3D.new()
 	mountain.mesh = terrain.commit()
@@ -140,10 +160,8 @@ func _ready() -> void:
 	shape.set_faces(faces)
 	solid(self, shape, Vector3.ZERO)
 	lighthouse()
-	var village := preload("res://levels/ferry_village.gd").new()
-	village.rim = profile(1)[6]
-	add_child(village)
-	add_child(preload("res://levels/ferry_ruins.gd").new())
+	add_child(preload("res://levels/ferry_village.gd").new())
+	add_child(ruins)
 
 
 func heading(i: int) -> Basis:
@@ -161,13 +179,16 @@ func profile(i: int) -> PackedVector3Array:
 	var right := Vector3(p.x, 0, p.z).normalized()
 	# Undulating shoulders framing the flat landing strip; keep the outer jump line intact.
 	var cliff := p - right * (widths[i] + 1.1 + sin(i*1.63) - minf(0, loops[i]))
+	var village := smoothstep(130, 135, i) * (1.0 - smoothstep(165, 171, i))
+	cliff -= right * (13.5*village)
 	cliff.y += 0.27 + 0.25*sin(i*1.14)
 	var rim := p + right * (widths[i] + maxf(0, loops[i]))
 	var top := cliff + Vector3.UP * (6.3 + 3.0 * sin(i * 0.49) + 1.2*cos(i*1.8)) - right * (2.7+sin(i))
+	top.y += 15.0*village + 17.0*smoothstep(45, 60, i)*(1.0-smoothstep(74, 94, i))
 	var ledge := rim + Vector3.DOWN * (0.42 + sin(i*2.2)*0.14)
 	var bank := ledge + right * (1.35*sin(i*1.32)-0.5) + Vector3.DOWN * (2.2+0.85*sin(i))
-	if i < 4:
-		bank = rim + right * (3.0 + sin(i*2.3)) + Vector3.DOWN * 1.35
+	if i < 18:
+		bank = rim + right * (3.0 + sin(i*2.3)) + Vector3.DOWN * (rim.y + 1.35)
 	return [top - right * minf(65, cliff.length()), top, top + Vector3.DOWN * 1.2, cliff,
 		p - right * (1.9 + sin(i) * 0.32), p + right * (1.95 + cos(i) * 0.27), rim,
 		ledge, bank, Vector3(rim.x, -4, rim.z)]
@@ -272,10 +293,10 @@ func grotto(start: int) -> void:
 			add_child(light)
 
 
-func waterfall(a: Vector3, b: Vector3, outward: Vector3) -> void:
-	var height := a.y + 7.0
+func waterfall(a: Vector3, b: Vector3, outward: Vector3, rise := 5.5) -> void:
+	var height := a.y + rise + 1.5
 	var center := a.lerp(b, 0.5) + outward*0.45
-	var sheet := box(self, center + Vector3.UP*(5.5-height/2), Vector3(a.distance_to(b), height, 0.38), TEAL)
+	var sheet := box(self, center + Vector3.UP*(rise-height/2), Vector3(a.distance_to(b), height, 0.38), TEAL)
 	sheet.basis = Basis.looking_at(Vector3(b.x-a.x, 0, b.z-a.z)).rotated(Vector3.UP, PI/2)
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://levels/cascade.gdshader")
@@ -301,7 +322,7 @@ func waterfall(a: Vector3, b: Vector3, outward: Vector3) -> void:
 	for j: int in 13:
 		var foam := a.lerp(b, j/12.0) - outward * (0.18 + 0.25*sin(j*2.1))
 		oval(foam, Vector3(0.64, 0.36+0.17*cos(j*2.7), 0.61), Color("c0fffa"))
-		oval(foam+Vector3.UP*5.35, Vector3(0.95, 0.74, 0.95), Color("536078"))
+		oval(foam+Vector3.UP*(rise-0.15), Vector3(0.95, 0.74, 0.95), Color("536078"))
 
 
 func bridge(i: int) -> void:
@@ -378,9 +399,12 @@ func landmark(i: int) -> void:
 		solid(self, core, base + Vector3.UP*(1.0 + core.height*0.5))
 	var hub := base + Vector3.UP*8
 	match i:
-		58: # A sail mill above Palm Hollow.
+		58: # Sail mill overlooking the falls.
 			column(base + Vector3.UP, 2.6, 1.6, 8, CREAM)
-			column(base + Vector3.UP*9, 2.35, 0.1, 3, CORAL)
+			for tier: int in 5:
+				var radius := 2.48 - tier*0.46
+				column(base + Vector3.UP*(8.8 + tier*0.64), radius, radius-0.62, 0.82, CORAL.lightened(0.055*tier))
+			oval(base + Vector3.UP*12.15, Vector3.ONE*0.33, GOLD)
 			var rotor := Node3D.new()
 			rotor.basis = heading(i)
 			rotor.position = hub + rotor.basis.z*2.85
@@ -389,7 +413,11 @@ func landmark(i: int) -> void:
 				var angle := j*PI/2
 				var axis := Vector3.UP.rotated(Vector3.BACK, angle)
 				box(rotor, axis*3.2, Vector3(0.22, 6.4, 0.25), TEAL).rotation.z = angle
-				box(rotor, axis*4.1 + axis.cross(Vector3.BACK)*0.72, Vector3(1.35, 4.5, 0.14), CORAL if j%2 else GOLD).rotation.z = angle
+				for k: int in 9:
+					var width := 0.78 + 0.11*k
+					var center := axis*(2.1+k*0.5) + axis.cross(Vector3.BACK)*width*0.5
+					var cloth := CREAM if k in [1, 6, 7] else (CORAL if j%2 else GOLD)
+					box(rotor, center, Vector3(width, 0.49, 0.12), cloth).rotation.z = angle
 			oval(rotor.position, Vector3.ONE*0.64, GOLD)
 			rotor.create_tween().set_loops().tween_property(rotor, "rotation:z", TAU, 16.0).as_relative()
 		103: # Sunberry's oldest fruit tree.

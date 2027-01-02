@@ -12,13 +12,20 @@ const JADE := Color("00978b")
 const POPPY := Color("ed4131")
 const INDIGO := Color("395595")
 const SEA := -0.65
+const Islander := preload("res://levels/islander.gd")
+const Job := Islander.Job
 
-var rim := Vector3(193, 0, -6)
 var _surface := SurfaceTool.new()
 var _frame := Transform3D.IDENTITY
+var _player: Node3D
 
 
 func _ready() -> void:
+	# The title screen uses the waterfront on its own, without the mountain trail.
+	var coast: Variant = get_parent()
+	var waterfront_only: bool = coast.has_node("Player")
+	_player = $"../Player" if waterfront_only else $"../../Player"
+	var rim: Vector3 = Vector3(193, 0, -6) if waterfront_only else coast.profile(1)[6]
 	# Overlap the sand, with a flush collision surface even between individual boards.
 	_begin()
 	var start := rim.x - 2.5
@@ -31,9 +38,15 @@ func _ready() -> void:
 	_bunting(Vector3(194, 3.4, -7.4), Vector3(198.2, 3.75, -12.3))
 	_bunting(Vector3(203.8, 3.75, -12.3), Vector3(207.2, 3.4, -7.4))
 	_catch(Vector3(201.7, 0, -13.5))
-	_fisher(Vector3(198.5, 0, -10), -PI / 2, POPPY)
-	_fisher(Vector3(212.5, 0, -5.5), PI / 2, JADE)
+	_solid(Vector3(198.5, 0.72, -10), Vector3(0.52, 1.44, 0.44))
+	_solid(Vector3(212.5, 0.72, -5.5), Vector3(0.52, 1.44, 0.44))
+	_crate(Vector3(199.2, 0, -14.2))
+	_crate(Vector3(208.1, 0, -8.1))
 	_finish("FishMarket")
+	_resident(Transform3D(Basis(Vector3.UP, -PI/2), Vector3(198.5, 0, -10)), Job.FISH, POPPY, 0)
+	_resident(Transform3D(Basis(Vector3.UP, PI/2), Vector3(212.5, 0, -5.5)), Job.FISH, JADE, 2)
+	_resident(Transform3D(Basis.IDENTITY, Vector3(201, 0, -12.45)), Job.DELIVER, INDIGO, 3)
+	_resident(Transform3D(Basis.IDENTITY, Vector3(211, 0, -7.75)), Job.WATCH, POPPY, 1)
 
 	# Separate moorings keep the channels open beside the first jump and bridge.
 	_begin()
@@ -57,6 +70,83 @@ func _ready() -> void:
 		var at := Vector3.RIGHT.rotated(Vector3.UP, i * 0.39 + 0.1) * (242 + 22 * sin(i * 7.5))
 		_canoe(at.x, at.z, i * 1.7, 1.7 + 0.5 * sin(i), [POPPY, INDIGO, JADE][i % 3])
 	_finish("TradeWinds")
+	if waterfront_only:
+		return
+	# Rest the lower porches on the hillside; brace the upper lanes into the rock.
+	for i: int in [136, 139, 142, 145, 149, 153, 157, 161, 164]:
+		_begin()
+		var foot: Vector3 = coast.path[i]
+		var out := foot.slide(Vector3.UP).normalized()
+		var yaw := atan2(out.x, out.z)
+		var lane := Transform3D(Basis(Vector3.UP, yaw), foot - out*10.8 + Vector3.UP*0.85)
+		_frame = lane
+		_deck(Vector3(-5, 0, -3), 10, 8, false)
+		for side: int in [-1, 1]:
+			_beam(Vector3(4.7*side, -3, -1), Vector3(4.7*side, -0.3, 4.8), 0.31, IRONWOOD)
+		_bunting(Vector3(-4.6, 3.8, 4.6), Vector3(4.6, 3.8, 4.6))
+		_hut(lane.origin, yaw, [POPPY, JADE, INDIGO][i%3])
+		if i%2 == 1:
+			_frame = lane.translated_local(Vector3(1, 6.8, -3.8))
+			_deck(Vector3(-3.4, 0, -3), 8, 7, false)
+			for side: int in [-1, 1]:
+				var leg := Vector3(0.6+side*3.6, 0, 3.6)
+				_beam(leg, leg + Vector3.DOWN*6.8, 0.37, TEAK)
+				_beam(leg, leg + Vector3(0, -5.5, -7), 0.35, IRONWOOD)
+			_hut(_frame.origin, yaw, [JADE, INDIGO, POPPY][i%3])
+			_frame = lane
+			for j: int in 6:
+				var step := Vector3(-3.55, 0.8+j*1.13, 4.0-j*0.97)
+				_box(step, Vector3(2.4, 0.24, 1.2), CEDAR)
+				_solid(step, Vector3(2.4, 0.24, 1.2))
+				_beam(step, Vector3(step.x, 0, step.z), 0.24, TEAK)
+		_frame = lane
+		var work := lane.translated_local(Vector3(1.85, 0, 3.1))
+		var job := Job.WATCH
+		if i in [139, 145, 157]:
+			job = Job.MEND
+			# Splintered boards and violet fragments tell the same story on several porches.
+			var bench := Vector3(1.85, 0.68, 3.86)
+			_box(bench, Vector3(2.1, 0.18, 0.64), TEAK)
+			for side: int in [-1, 1]:
+				_box(bench + Vector3(0.82*side, -0.34, 0), Vector3(0.18, 0.68, 0.53), IRONWOOD)
+				_box(bench + Vector3(0.5*side, 0.13, 0), Vector3(0.93, 0.09, 0.42), CEDAR, Basis(Vector3.UP, side*0.13))
+			for k: int in 4:
+				var shard := Vector3(3.6+0.16*k, 0, 3.7)
+				_triangle(shard, shard+Vector3(0.3, 0, 0.12), shard+Vector3(0.4*cos(k), 0.6+0.35*sin(k), 0), Color("c768ff"))
+			_box(Vector3(3.6, 1.1, 2.2), Vector3(0.37, 2.7, 0.16), CEDAR, Basis(Vector3.BACK, 0.26))
+		elif i in [142, 149, 161]:
+			job = Job.DELIVER
+			work = lane.translated_local(Vector3(0, 0, 3.48))
+			_crate(Vector3(3.2, 0, 3.48))
+			_crate(Vector3(3.48, 0, 2.62))
+		else:
+			_crate(Vector3(3.58, 0, 3.18))
+		_finish("CliffTerrace%d" % i)
+		_resident(work, job, [JADE, POPPY, INDIGO, STRAW][i%4], i)
+		if i%2 == 1:
+			_resident(lane.translated_local(Vector3(1.6, 6.8, -0.85)), Job.WATCH, [JADE, STRAW, POPPY][i%3], i+1)
+
+	# The mill and summit beacon share the same timber galleries and shutters.
+	for i: int in [58, 301]:
+		_begin()
+		var mill := i == 58
+		var base: Vector3 = coast.path[i].lerp(coast.loop_point(i), 0.5) if mill else coast.path[i]
+		var tower := Transform3D(coast.heading(i), base)
+		var height := 5.6 if mill else 10.4
+		var radius := 2.7 if mill else 2.36
+		for j: int in 24:
+			_frame = tower * Transform3D(Basis(Vector3.UP, j*TAU/24), Vector3.ZERO)
+			var post := Vector3(0, height, radius)
+			_box(post + Vector3.FORWARD*0.46, Vector3(radius*0.28, 0.17, 1.12), CEDAR if j%2 else TEAK)
+			_beam(post, post + Vector3.UP, 0.09, IRONWOOD)
+			_box(post + Vector3.UP, Vector3(radius*0.28, 0.12, 0.14), ROPE)
+			if j%3 == 0:
+				_beam(post, post + Vector3(0, -1.25, -0.92), 0.17, IRONWOOD)
+				var pane := Vector3(0, 3.2, 2.34 if mill else 1.92)
+				_box(pane, Vector3(0.79, 1.17, 0.15), TEAK)
+				_box(pane + Vector3.BACK*0.08, Vector3(0.59, 0.97, 0.08), INK)
+				_box(pane + Vector3.BACK*0.14, Vector3(0.08, 1.0, 0.08), STRAW)
+		_finish("MillGallery" if mill else "BeaconGallery")
 
 
 func _begin() -> void:
@@ -64,7 +154,7 @@ func _begin() -> void:
 	_surface.set_smooth_group(-1)
 
 
-func _finish(label: String) -> void:
+func _finish(label: String, parent: Node3D = self) -> void:
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
@@ -74,7 +164,7 @@ func _finish(label: String) -> void:
 	var group := MeshInstance3D.new()
 	group.name = label
 	group.mesh = _surface.commit()
-	add_child(group)
+	parent.add_child(group)
 	_surface.clear()
 
 
@@ -173,6 +263,11 @@ func _hut(at: Vector3, yaw: float, color: Color) -> void:
 		for s: int in [-1, 1]:
 			_box(window + Vector3(0, s*0.58, 0), Vector3(1.6, 0.14, 0.29), CEDAR)
 			_box(window + Vector3(s*0.27, 0, 0.06), Vector3(0.06, 1.1, 0.06), ROPE)
+			for slat: int in 5:
+				_box(window + Vector3(s*0.94, slat*0.21-0.42, 0.08), Vector3(0.43, 0.19, 0.13), TEAK if slat%2 else CEDAR)
+		_box(window + Vector3.BACK*0.1, Vector3(1.4, 0.08, 0.09), ROPE)
+		for j: int in 7:
+			_box(Vector3((j-3)*0.54, 0.58, face+0.04), Vector3(0.25, 0.25, 0.06), SHELL, Basis(Vector3.BACK, PI/4))
 	_frame.basis = Basis(Vector3.UP, yaw)
 	_box(Vector3(-0.95, 1.14, 2.15), Vector3(1.45, 2.28, 0.14), IRONWOOD)
 	for i: int in 5:
@@ -231,25 +326,103 @@ func _catch(at: Vector3) -> void:
 	_solid(at + Vector3.UP*0.88, Vector3(2, 1.76, 0.76))
 
 
-func _fisher(at: Vector3, yaw: float, color: Color) -> void:
-	_frame = Transform3D(Basis(Vector3.UP, yaw), at)
-	var skin := Color("ac5f3e")
-	for s: int in [-1, 1]:
-		_beam(Vector3(0.14*s, 0, 0), Vector3(0.14*s, 0.54, 0), 0.18, INK)
-		_beam(Vector3(0.27*s, 0.87, 0), Vector3(0.06*s, 0.73, 0.45), 0.13, skin)
-	_box(Vector3(0, 0.68, 0), Vector3(0.58, 0.61, 0.42), color)
-	_box(Vector3(0, 0.95, 0), Vector3(0.61, 0.12, 0.45), SHELL)
-	_box(Vector3(0, 1.23, 0), Vector3(0.51, 0.49, 0.5), skin)
-	for s: int in [-1, 1]:
-		_box(Vector3(0.13*s, 1.21, 0.26), Vector3(0.06, 0.09, 0.04), INK)
-	for i: int in 5:
-		var radius := 0.54-i*0.09
-		_box(Vector3(0, 1.46+i*0.08, 0), Vector3(radius*2, 0.09, radius*2), STRAW if i != 1 else color, Basis(Vector3.UP, PI/4))
-	var tip := Vector3(0, 2.16, 2.7)
-	_beam(Vector3(0, 0.6, 0.32), tip, 0.06, TEAK)
-	_beam(tip, Vector3(0, SEA, 3.1), 0.018, SHELL)
-	_box(Vector3(0, SEA+0.06, 3.1), Vector3.ONE*0.18, POPPY)
-	_solid(Vector3(0, 0.72, 0), Vector3(0.52, 1.44, 0.44))
+func _crate(at: Vector3) -> void:
+	_box(at + Vector3.UP*0.26, Vector3(0.94, 0.52, 0.73), TEAK)
+	for j: int in 3:
+		_box(at + Vector3.UP*(0.12+j*0.19), Vector3(1, 0.15, 0.77), CEDAR)
+	for j: int in 6:
+		var fruit := at + Vector3((j%3-1)*0.29, 0.58, (j/3-0.5)*0.32)
+		_box(fruit, Vector3.ONE*0.24, STRAW if j%2 else POPPY, Basis(Vector3.BACK, j))
+		_triangle(fruit, fruit + Vector3.UP*0.18, fruit + Vector3(0.21, 0.23, 0), JADE)
+
+
+func _round(base: Vector3, bottom: float, top: float, height: float, color: Color) -> void:
+	var cap := base + Vector3.UP*height
+	for i: int in 10:
+		var a := Vector3.BACK.rotated(Vector3.UP, TAU*(i-0.5)/10)
+		var b := Vector3.BACK.rotated(Vector3.UP, TAU*(i+0.5)/10)
+		_quad(base+a*bottom, cap+a*top, cap+b*top, base+b*bottom, color)
+		_triangle(cap, cap+a*top, cap+b*top, color)
+		_triangle(base, base+b*bottom, base+a*bottom, color)
+
+
+func _resident(home: Transform3D, job: Islander.Job, color: Color, variant: int) -> void:
+	var porch := Node3D.new()
+	porch.transform = home
+	add_child(porch)
+	var person := Islander.new()
+	person.job = job
+	person.clock = variant*1.37
+	person.player = _player
+	porch.add_child(person)
+	person.add_child(person.body)
+	var skin: Color = [Color("b65a35"), Color("e39355"), Color("92412a")][variant%3]
+	var hair := IRONWOOD if variant%3 else Color("3a2935")
+	_frame = Transform3D.IDENTITY
+	_begin()
+	_round(Vector3.DOWN*0.24, 0.39, 0.3, 0.6, color)
+	_round(Vector3.DOWN*0.15, 0.39, 0.38, 0.09, SHELL)
+	_round(Vector3.UP*0.28, 0.36, 0.21, 0.12, STRAW)
+	_round(Vector3.UP*0.37, 0.22, 0.35, 0.25, skin)
+	_round(Vector3.UP*0.62, 0.35, 0.32, 0.29, skin)
+	_round(Vector3.UP*0.81, 0.36, 0.28, 0.19, hair)
+	for side: int in [-1, 1]:
+		_box(Vector3(side*0.13, 0.68, 0.32), Vector3(0.085, 0.13, 0.053), INK)
+		_box(Vector3(side*0.13, 0.71, 0.35), Vector3.ONE*0.034, SHELL)
+		_box(Vector3(side*0.35, 0.62, 0), Vector3(0.1, 0.14, 0.09), skin)
+		_box(Vector3(side*0.36, 0.54, 0.04), Vector3.ONE*0.09, STRAW)
+	if job in [Job.FISH, Job.DELIVER]:
+		_round(Vector3.UP*0.89, 0.61, 0.33, 0.13, STRAW)
+		_round(Vector3.UP*1.02, 0.34, 0.3, 0.1, color)
+		_round(Vector3.UP*1.12, 0.3, 0.09, 0.14, ROPE)
+	else:
+		_round(Vector3.UP*0.83, 0.38, 0.36, 0.12, color)
+		_round(Vector3(0, 0.95, -0.12), 0.24, 0.16, 0.25, hair)
+	if job == Job.DELIVER:
+		_round(Vector3(0, -0.07, 0.51), 0.29, 0.41, 0.29, CEDAR)
+		_round(Vector3(0, 0.2, 0.51), 0.43, 0.43, 0.06, ROPE)
+		for j: int in 5:
+			var fruit := Vector3(0, 0.24, 0.51) + Vector3.BACK.rotated(Vector3.UP, j*TAU/5)*0.23
+			_round(fruit, 0.15, 0.09, 0.16, POPPY if j%2 else STRAW)
+	_finish("Tunic", person.body)
+	for side: int in [-1, 1]:
+		var foot := Node3D.new()
+		foot.position.x = side*0.17
+		person.add_child(foot)
+		person.feet.append(foot)
+		_begin()
+		_round(Vector3.UP*0.09, 0.115, 0.14, 0.44, INK)
+		_box(Vector3(0, 0.085, 0.06), Vector3(0.25, 0.17, 0.36), IRONWOOD)
+		_finish("Boot", foot)
+		var arm := Node3D.new()
+		arm.position = Vector3(side*0.31, 0.25, 0)
+		person.body.add_child(arm)
+		person.arms.append(arm)
+		_begin()
+		var hand := Vector3(0, -0.14, 0.46)
+		if job == Job.FISH:
+			hand.x = -side*0.25
+			if side == 1:
+				var tip := Vector3(-0.31, 1.24, 2.7)
+				var hook := Vector3(-0.31, SEA-0.87, 3.1)
+				_beam(hand, tip, 0.055, TEAK)
+				_beam(tip, hook, 0.016, SHELL)
+				_box(hook, Vector3.ONE*0.18, POPPY)
+		elif job == Job.MEND and side == 1:
+			_beam(hand, hand+Vector3.BACK*0.41, 0.075, TEAK)
+			_box(hand+Vector3.BACK*0.39, Vector3(0.2, 0.27, 0.15), INK)
+		elif job == Job.WATCH:
+			if side == -1:
+				hand = Vector3(0.18, 0.32, 0.55)
+				_box(hand+Vector3(0, 0.1, 0.1), Vector3(0.2, 0.2, 0.69), TEAK)
+				_box(hand+Vector3(0, 0.1, 0.44), Vector3(0.26, 0.26, 0.12), STRAW)
+				_box(hand+Vector3(0, 0.1, 0.51), Vector3(0.18, 0.18, 0.03), INK)
+			else:
+				hand = Vector3(0.1, -0.5, 0.06)
+		_beam(Vector3.ZERO, hand, 0.15, skin)
+		_beam(Vector3.ZERO, hand*0.42, 0.2, color)
+		_box(hand, Vector3.ONE*0.18, skin)
+		_finish("Hand", arm)
 
 
 func _canoe(x: float, z: float, yaw: float, size: float, color: Color) -> void:
