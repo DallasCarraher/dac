@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://sorcerer/numa_wave.gd" id="1_wave"]
+[ext_resource type="Shader" path="res://sorcerer/crescent.gdshader" id="2_shader"]
+[ext_resource type="AudioStream" path="res://player/energy_throw.ogg" id="3_fire"]
+
+[sub_resource type="BoxShape3D" id="Shape_wave"]
+size = Vector3(2.8, 0.4, 0.4)
+
+[sub_resource type="ShaderMaterial" id="Material_wave"]
+shader = ExtResource("2_shader")
+
+[node name="NumaWave" type="Area3D"]
+script = ExtResource("1_wave")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
+shape = SubResource("Shape_wave")
+
+[node name="Crescent" type="MeshInstance3D" parent="."]
+material_override = SubResource("Material_wave")
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(0.55, 0.2, 1, 1)
+light_energy = 1.5
+omni_range = 4.0
+
+[node name="FireSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("3_fire")
+volume_db = 3.0
+pitch_scale = 0.45
+autoplay = true
+bus = &"Effects"

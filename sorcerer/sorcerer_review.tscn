@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://sorcerer/sorcerer_review.gd" id="1_review"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://menu/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://sorcerer/scholar.tscn" id="scholar"]
+[ext_resource type="PackedScene" path="res://sorcerer/commander.tscn" id="commander"]
+[ext_resource type="PackedScene" path="res://sorcerer/hooded.tscn" id="hooded"]
+
+[sub_resource type="Environment" id="Environment_review"]
+background_mode = 1
+background_color = Color(0.55, 0.65, 0.75, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.36, 0.42, 0.36, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+material = SubResource("Material_floor")
+size = Vector3(80, 1, 80)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(80, 1, 80)
+
+[node name="SorcererReview" type="Node3D"]
+script = ExtResource("1_review")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_review")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, -0.40557978, 0.40557978, 0, 0.70710677, 0.70710677, -0.57357645, -0.579228, 0.579228, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("Mesh_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("Shape_floor")
+
+[node name="Scholar" parent="." instance=ExtResource("scholar")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 0, -4)
+
+[node name="NameScholar" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4.6, -5.5)
+text = "7  Ruined scholar"
+font_size = 96
+outline_size = 24
+
+[node name="Commander" parent="." instance=ExtResource("commander")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -4)
+
+[node name="NameCommander" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, -5.5)
+text = "10  Commander"
+font_size = 96
+outline_size = 24
+
+[node name="HoodedFigure" parent="." instance=ExtResource("hooded")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 0, -4)
+
+[node name="NameHoodedFigure" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 4.0, -5.5)
+text = "11  Hooded figure"
+font_size = 96
+outline_size = 24
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 5)
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]

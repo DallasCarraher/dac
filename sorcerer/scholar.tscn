@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://sorcerer/sorcerer.gd" id="1_sorcerer"]
+[ext_resource type="PackedScene" path="res://sorcerer/scholar.glb" id="2_model"]
+[ext_resource type="Script" path="res://sorcerer/lightning.gd" id="3_lightning"]
+[ext_resource type="Shader" path="res://sorcerer/lightning.gdshader" id="4_shader"]
+
+[sub_resource type="ShaderMaterial" id="Material_lightning"]
+shader = ExtResource("4_shader")
+
+[node name="Scholar" type="Node3D"]
+script = ExtResource("1_sorcerer")
+move_speed = 2.2
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.35, 0)
+
+[node name="ArmLightning" type="MeshInstance3D" parent="." node_paths=PackedStringArray("rig")]
+material_override = SubResource("Material_lightning")
+cast_shadow = 0
+script = ExtResource("3_lightning")
+bones = PackedStringArray("RightArm", "RightForeArm", "RightHand")
+rig = NodePath("../Model/Scholar/Skeleton3D")
+strands = 3
+spread = 0.18
+
+[node name="LeftLegLightning" type="MeshInstance3D" parent="." node_paths=PackedStringArray("rig")]
+material_override = SubResource("Material_lightning")
+cast_shadow = 0
+script = ExtResource("3_lightning")
+bones = PackedStringArray("LeftLeg", "LeftFoot")
+rig = NodePath("../Model/Scholar/Skeleton3D")
+strands = 2
+spread = 0.1
+
+[node name="RightLegLightning" type="MeshInstance3D" parent="." node_paths=PackedStringArray("rig")]
+material_override = SubResource("Material_lightning")
+cast_shadow = 0
+script = ExtResource("3_lightning")
+bones = PackedStringArray("RightLeg", "RightFoot")
+rig = NodePath("../Model/Scholar/Skeleton3D")
+strands = 2
+spread = 0.1

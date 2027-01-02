@@ -43,8 +43,11 @@ if no task started, remove the empty directory before retrying.
 | Jump | Space | Bottom face button |
 | Glide, once unlocked | Press Space again in the air and hold | Same with the bottom face button |
 | Lunging punch | F | Square (left) |
+| Uppercut | Punch, then jump as the punch ends | Square, then the bottom face button |
 | Spin kick | E | Triangle (top) |
 | Throw a sphere, tap repeatedly to chain | Left mouse button | Circle (right) |
+| Lock on and sidestep | Hold the right mouse button or Shift | Hold the left trigger |
+| Switch to another enemy while locked on | | Flick the right stick left or right |
 | Swing, once unlocked | Throw at a ring, then jump to let go | Same |
 | Pause | Escape | Start |
 
@@ -62,14 +65,45 @@ The game plays from start to finish:
 - Two unlockable abilities. The glide is near the top of level 2 and reaches an island in level 1.
   The ring swing is on that island and opens three more collectibles in each level. Neither is
   needed to finish.
+- The sorcerer's grunt, twice Dac's height, guards the first gap in level 1. He stops 4.5 m from Dac and fires
+  violet discs that cost one petal. Three hits leave him limping and five destroy him.
+- The brute, as tall as the grunt but far wider, guards the goal in level 1. He takes eight hits and fires a cannon
+  on each arm, one after the other. Up close, or after every second volley, he slams the floor and sends out a ring
+  of Numa. Jump as it reaches Dac.
+- A robot tortoise guards the ledge after the grunt in level 1. He pulls into his shell, spins up and ricochets around.
+  Hits clang off the shell and only knock it away. Jump over it until it runs down and he comes out dizzy. Three hits
+  free the real tortoise, who lands on his back and needs a bump to get up.
+- The drone hovers over the start of the hazard run in level 1, too high to punch from the floor. He swings around
+  Dac, stops to aim, then lobs a glob at the floor under him. A marker shows
+  where it will land. Two hits make him sputter and sink within punching range, and the third
+  destroys him.
+- Two troopers, about Dac's height, guard the summit of level 2. One marches in, pulls a fist back and punches
+  while the other hangs back and shoots. Two hits leave a trooper limping and the third destroys him.
+- A robot crab guards the first ledge in level 2: a local crab the machines locked in an iron shell. It weaves sideways,
+  rears up with its claws spread, then dashes. Two hits break the shell and free the real crab, who stays to wave
+  at Dac.
+- A robot boar guards the next ledge. He lowers his head, paws the floor, then charges in a straight line to the edge
+  and stands there dizzy. Lure him into one of the two walls and he stays dizzy more than twice as long. Three hits free the real boar, who has to sneeze the iron snout off his nose.
+- A robot bird circles over the far end of level 2's summit. It rears up with a screech, swoops down through where Dac
+  stood, then sinks within reach, worn out. Two hits free the real bird, who forgets to flap.
+- The commander, two and a half times Dac's height, is a boss fight in its own scene, `sorcerer/commander_demo.tscn`. Nothing hurts him until
+  Dac walks into a spring of raw white Numa, which opens somewhere in the arena every few seconds. For 14 seconds Dac's hair glows
+  white, his punches, spins and spheres do three times the damage, and a ring around his portrait runs down. The commander still dodges what he sees
+  coming, so hit him right after his own attacks, while he catches his breath. Tune the pace on his `Commander` and `Fight` nodes, and the
+  power on `NumaSurge` in `player/numa_surge.tscn`.
+- Hitting an enemy shows its small red health bar, with a notch for each hit it can take.
+- After a sphere hurts an enemy, more spheres glance off with a violet flicker for a moment: 0.8 seconds on most robots,
+  1.5 on troopers, 2.5 on robot animals and 3.5 on the bird. Punches, kicks and charged spheres always count. Tune it
+  with `sphere_guard` on each enemy.
 - Patrollers and winged flyers take one hit. Chasers lose their horns on the first hit and fall on
-  the second. Punch, spin kick or throw silver spheres. Spheres home in on the nearest unobstructed
+  the second, but no level uses them any more. Punch, spin kick or throw silver spheres. Spheres home in on the nearest unobstructed
   enemy ahead, including targets above Dac. The `ricochet` and `charge` upgrades are available for testing
   through `Progress.unlock_ability()` but don't have level pickups yet. Hold the throw button after
   the first shot and release at full charge for triple damage.
 - Saved progress, a pause menu, volume sliders, sounds and music.
 
-Still placeholder: the shapes of the levels, enemies and goals, and all music.
+Still placeholder: the shapes of the levels, goals and every enemy except the
+grunt, brute, drone, trooper and the four robot animals, and all music.
 The glide, swing and celebration pose the arms from code.
 
 ## What's next
@@ -84,6 +118,14 @@ The glide, swing and celebration pose the arms from code.
 
 Island hero meshes and textures generated with [Meshy](https://www.meshy.ai/) from the
 character illustrations, then edited, mirrored, rigged and animated in Blender.
+The grunt's, brute's and trooper's meshes, textures, rigs and walks are also from Meshy. A script stretched the grunt to make him tall.
+The drone's mesh and texture are from Meshy too, and code moves his propeller and arms.
+The crabs', boars', birds' and tortoises' meshes and textures are from Meshy. A script gave them simple skeletons, which code moves.
+The three sorcerer designs in `sorcerer/` have meshes and textures from Meshy, as well as the scholar's and commander's rigs. A script made
+the hooded figure's skeleton and motions. Open `sorcerer/sorcerer_review.tscn` and press F6 to compare them next to Dac. No level uses them yet.
+The commander is the one in development. Open `sorcerer/commander_demo.tscn` and press F6 for his first scene and the boss fight.
+His talking head, gestures, run and dodges are from Meshy as well. A script gave the face its expressions and the body proportions closer to
+Dac's. He has no voice yet: his mouth follows the letters of the subtitles.
 
 Sound effects by [Kenney](https://kenney.nl), CC0, from his
 [Godot starter kits](https://github.com/KenneyNL). The goal fanfare is generated.
