@@ -214,7 +214,8 @@ func profile(i: int) -> PackedVector3Array:
 	# Undulating shoulders framing the flat landing strip; keep the outer jump line intact.
 	var cliff := p - right * (widths[i] + 1.1 + sin(i*1.63) - minf(0, loops[i]))
 	var village := smoothstep(130, 135, i) * (1.0 - smoothstep(165, 171, i))
-	cliff -= right * (13.5*village)
+	# Leave room for the rear walls and the trees growing against the rock.
+	cliff -= right * (22.0*village)
 	cliff.y += 0.27 + 0.25*sin(i*1.14)
 	var rim := p + right * (widths[i] + maxf(0, loops[i]))
 	var top := cliff + Vector3.UP * (6.3 + 3.0 * sin(i * 0.49) + 1.2*cos(i*1.8)) - right * (2.7+sin(i))

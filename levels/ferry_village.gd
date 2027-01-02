@@ -27,29 +27,31 @@ func _ready() -> void:
 	# Overlap the sand, with a flush collision surface even between individual boards.
 	_begin()
 	var start := rim.x - 2.5
-	_deck(Vector3(start, rim.y, -7.5), 213 - start, 3, true)
-	_deck(Vector3(198, rim.y, -21), 6, 13.5, false, true)
-	_deck(Vector3(207, rim.y, -14), 6, 6.5, false)
-	_hut(Vector3(201, rim.y, -17.6), 0, JADE, House.MARKET)
-	_hut(Vector3(210, rim.y, -11), 0, POPPY, House.LOOKOUT)
+	_deck(Vector3(start, rim.y, -7.5), 221 - start, 3, true)
+	_deck(Vector3(198, rim.y, -14), 6, 6.5, false, true)
+	_deck(Vector3(195, rim.y, -26), 12, 12, false)
+	_deck(Vector3(209, rim.y, -23), 12, 15.5, false)
+	_room(Transform3D(Basis.IDENTITY, Vector3(201, rim.y, -20.2)), JADE, House.MARKET)
+	_room(Transform3D(Basis.IDENTITY, Vector3(215, rim.y, -16.9)), POPPY, House.LOOKOUT)
 	_frame = Transform3D.IDENTITY
 	_bunting(Vector3(194, 3.4, -7.4), Vector3(198.2, 3.75, -12.3))
-	_bunting(Vector3(203.8, 3.75, -16.2), Vector3(207.2, 3.4, -7.4))
-	_catch(Vector3(201.7, 0, -13.5))
+	_bunting(Vector3(205, 4.1, -15.4), Vector3(210, 3.4, -7.4))
+	_catch(Vector3(197.4, 0, -14.85))
 	var fishing_spot := Vector3(198.5, 0, -10.95)
 	_solid(fishing_spot + Vector3.UP*0.72, Vector3(0.52, 1.44, 0.44))
-	_solid(Vector3(212.5, 0.72, -5.5), Vector3(0.52, 1.44, 0.44))
-	_crate(Vector3(199.2, 0, -14.2))
-	_crate(Vector3(208.1, 0, -8.1))
+	_solid(Vector3(220.5, 0.72, -5.5), Vector3(0.52, 1.44, 0.44))
+	_crate(Vector3(205, 0, -14.8))
+	_crate(Vector3(210.1, 0, -8.1))
 	_finish("FishMarket")
 	_neighbor(preload("res://levels/miri.glb"), Transform3D(Basis(Vector3.UP, -PI/2), fishing_spot), &"Fishing")
-	var delivery := Transform3D(Basis.IDENTITY, Vector3(201, 0, -12.45))
+	# The two walking clips travel along local X. Aim that axis through the door.
+	var delivery := Transform3D(Basis(Vector3.UP, PI/2), Vector3(202, 0, -15.7))
 	_neighbor(preload("res://levels/pip.glb"), delivery, &"Deliver")
-	_current_engine(self, delivery * Vector3(2.48,0,0), true)
-	_neighbor(preload("res://levels/vela.glb"), Transform3D(Basis.IDENTITY, Vector3(211, 0, -7.75)), &"Lookout")
-	_resident(Transform3D(Basis(Vector3.UP, PI/2), Vector3(212.5, 0, -5.5)), Job.FISH, JADE, 2)
+	_current_engine(self, delivery * Vector3(-2.48,0,0.7), true)
+	_neighbor(preload("res://levels/vela.glb"), Transform3D(Basis(Vector3.UP, PI/2), Vector3(216, 0, -12.95)), &"Lookout")
+	_resident(Transform3D(Basis(Vector3.UP, PI/2), Vector3(220.5, 0, -5.5)), Job.FISH, JADE, 2)
 	_fishing_ground(Vector3(195.4, SEA, -10))
-	_fishing_ground(Vector3(215.6, SEA, -5.5))
+	_fishing_ground(Vector3(223.6, SEA, -5.5))
 
 	# Separate moorings keep the channels open beside the first jump and bridge.
 	_begin()
@@ -62,7 +64,7 @@ func _ready() -> void:
 
 	_begin()
 	_canoe(220, 1, -1.32, 1.35, POPPY)
-	_canoe(215, -23, -0.95, 1.5, JADE)
+	_canoe(217, -29, -0.95, 1.5, JADE)
 	_canoe(193, -48, -0.8, 1.1, POPPY)
 	_canoe(204, -54, 0.9, 0.8, INDIGO)
 	_canoe(182, -84, 0.3, 1.4, JADE)
@@ -81,57 +83,57 @@ func _ready() -> void:
 		var yaw := atan2(out.x, out.z)
 		var lane := Transform3D(Basis(Vector3.UP, yaw), foot - out*10.8 + Vector3.UP*0.85)
 		_frame = lane
-		_deck(Vector3(-5, 0, -3), 10, 8, false)
+		_deck(Vector3(-8.7, 0, -8.5), 14.7, 14, false)
 		for side: int in [-1, 1]:
 			_beam(Vector3(4.7*side, -3, -1), Vector3(4.7*side, -0.3, 4.8), 0.31, IRONWOOD)
 		_bunting(Vector3(-4.6, 3.8, 4.6), Vector3(4.6, 3.8, 4.6))
 		var shop := House.WORKSHOP if i in [139, 145, 157] else House.HOME
-		_hut(lane.origin, yaw, [POPPY, JADE, INDIGO][i%3], shop)
+		var house := lane.translated_local(Vector3(0, 0, -2.7))
+		_room(house, [POPPY, JADE, INDIGO][i%3], shop, i%2 == 1)
 		if i%2 == 1:
-			_frame = lane.translated_local(Vector3(1, 6.8, -3.8))
-			_deck(Vector3(-3.4, 0, -3), 8, 7, false)
+			_frame = lane.translated_local(Vector3.UP*6.8)
+			_deck(Vector3(-6.9, 0, -8.5), 12.9, 13, false)
 			for side: int in [-1, 1]:
-				var leg := Vector3(0.6+side*3.6, 0, 3.6)
+				var leg := Vector3(side*5.1, 0, 3.6)
 				_beam(leg, leg + Vector3.DOWN*6.8, 0.37, TEAK)
-				_beam(leg, leg + Vector3(0, -5.5, -7), 0.35, IRONWOOD)
-			_hut(_frame.origin, yaw, [JADE, INDIGO, POPPY][i%3])
+			_room(house.translated_local(Vector3.UP*6.8), [JADE, INDIGO, POPPY][i%3], House.HOME)
 			_frame = lane
 			for j: int in 6:
-				var step := Vector3(-3.55, 0.8+j*1.13, 4.0-j*0.97)
-				_box(step, Vector3(2.4, 0.24, 1.2), CEDAR)
-				_solid(step, Vector3(2.4, 0.24, 1.2))
+				# Meet the upper floor flush so the last sideways step needs no jump.
+				var step := Vector3(-7.8, (j+1)*6.8/6.0 - 0.12, 4.0-j*0.97)
+				_block(step, Vector3(1.8, 0.24, 1.2), CEDAR)
 				_beam(step, Vector3(step.x, 0, step.z), 0.24, TEAK)
-		_frame = lane
-		var work := lane.translated_local(Vector3(1.85, 0, 3.1))
+		_frame = house
+		var work := house.translated_local(Vector3(2.3, 0, -1.8))
 		var job := Job.WATCH
 		if shop == House.WORKSHOP:
 			job = Job.MEND
-			# Splintered boards and violet fragments tell the same story on several porches.
-			var bench := Vector3(1.85, 0.68, 3.86)
+			var bench := Vector3(2.3, 0.68, -1.04)
+			_solid(bench + Vector3.DOWN*0.295, Vector3(2.1, 0.77, 0.64))
 			_box(bench, Vector3(2.1, 0.18, 0.64), TEAK)
 			for side: int in [-1, 1]:
 				_box(bench + Vector3(0.82*side, -0.34, 0), Vector3(0.18, 0.68, 0.53), IRONWOOD)
 				_box(bench + Vector3(0.5*side, 0.13, 0), Vector3(0.93, 0.09, 0.42), CEDAR, Basis(Vector3.UP, side*0.13))
 			for k: int in 4:
-				var shard := Vector3(3.6+0.16*k, 0, 4.52 if i == 139 else 3.7)
+				var shard := Vector3(3.6+0.16*k, 0, 2.2)
 				_triangle(shard, shard+Vector3(0.3, 0, 0.12), shard+Vector3(0.4*cos(k), 0.6+0.35*sin(k), 0), Color("c768ff"))
-			_box(Vector3(3.6, 1.1, 2.2), Vector3(0.37, 2.7, 0.16), CEDAR, Basis(Vector3.BACK, 0.26))
+			_box(Vector3(4.57, 1.26, 2.2), Vector3(0.16, 2.65, 0.37), CEDAR, Basis(Vector3.BACK, -0.26))
 		elif i in [142, 149, 161]:
 			job = Job.DELIVER
-			work = lane.translated_local(Vector3(0, 0, 3.48))
+			work = house.translated_local(Vector3(1, 0, 4.6)).rotated_local(Vector3.UP, -PI/2)
 			_crate(Vector3(3.48, 0, 2.62))
 		else:
 			_crate(Vector3(3.58, 0, 3.18))
 		_finish("CliffTerrace%d" % i)
 		if i == 139:
 			_neighbor(preload("res://levels/bram.glb"), work, &"Mend")
-			_workshop(lane.translated_local(Vector3(3.55, 0, 3.18)))
+			_workshop(house.translated_local(Vector3(-3.55, 0, -3.18)))
 		else:
 			_resident(work, job, [JADE, POPPY, INDIGO, STRAW][i%4], i)
 		if i in [136, 164]:
-			_garden(lane.translated_local(Vector3(-1.3, 0, 3.42)))
+			_garden(lane.translated_local(Vector3(-3.45, 0, 3.42)))
 		if i%2 == 1:
-			_resident(lane.translated_local(Vector3(1.6, 6.8, -0.85)), Job.WATCH, [JADE, STRAW, POPPY][i%3], i+1)
+			_resident(house.translated_local(Vector3(1.6, 6.8, 1.8)), Job.WATCH, [JADE, STRAW, POPPY][i%3], i+1)
 
 	# The mill and summit beacon share the same timber galleries and shutters.
 	for i: int in [58, 301]:
@@ -423,6 +425,61 @@ func _deck(corner: Vector3, width: float, depth: float, across: bool, landing :=
 				_round(cap-Vector3.UP*drop, 0.192, 0.184, 0.067, ROPE if drop < 0.2 else CEDAR, 6)
 
 
+func _block(center: Vector3, size: Vector3, color: Color) -> void:
+	_box(center, size, color)
+	_solid(center, size)
+
+
+func _room(frame: Transform3D, color: Color, kind: House, upstairs := false) -> void:
+	# Local +Z faces the pier. The deck is also the floor, so there is no sill to catch a foot on.
+	_frame = frame
+	var plaster := SHELL.lerp(color, 0.13)
+	for side: int in [-1, 1]:
+		_block(Vector3(side*3.85, 2.5, 4.65), Vector3(2.9, 5, 0.3), color)
+		_box(Vector3(side*2.47, 2, 4.65), Vector3(0.14, 4, 0.48), TEAK)
+		_block(Vector3(side*5.15, 2.5, 0), Vector3(0.3, 5, 9), plaster)
+		_block(Vector3(side*3.65, 2.5, -4.65), Vector3(3.3, 5, 0.3), plaster)
+		_box(Vector3(side*4.88, 4.82, 0), Vector3(0.24, 0.36, 9), TEAK)
+	_block(Vector3(0, 4.45, 4.65), Vector3(4.8, 1.1, 0.3), TEAK)
+	# A high open transom frames the view without leaving a player-sized escape route.
+	_block(Vector3(0, 0.7, -4.65), Vector3(4, 1.4, 0.3), plaster)
+	_block(Vector3(0, 3.95, -4.65), Vector3(4, 2.1, 0.3), plaster)
+	_box(Vector3(0, 1.4, -4.65), Vector3(4.3, 0.15, 0.65), TEAK)
+	_block(Vector3(0, 5.12, 0), Vector3(10.6, 0.24, 9.6), CEDAR)
+	for z: int in [-4, 0, 4]:
+		_box(Vector3(0, 4.85, z), Vector3(10, 0.3, 0.27), TEAK)
+	if upstairs:
+		_box(Vector3(0, 5.94, 0), Vector3(10.6, 1.4, 9.6), TEAK)
+	else:
+		_frame = frame.translated_local(Vector3.UP*2.45).scaled_local(Vector3(1.82, 1, 1.8))
+		_thatch(color, 2.6)
+	_frame = frame
+	match kind:
+		House.MARKET:
+			_block(Vector3(2.25, 0.42, 1.95), Vector3(2.8, 0.84, 0.94), TEAK)
+			_crate(Vector3(3, 0.84, 1.95))
+			_catch(Vector3(-3.25, 0, -3.4))
+			_frame = frame.translated_local(Vector3(0, 1.45, 2.5)).scaled_local(Vector3(1.25, 1, 1))
+			_market_canvas()
+		House.LOOKOUT:
+			_block(Vector3(2.2, 0.5, 2.4), Vector3(1.1, 1, 2.4), TEAK)
+			_box(Vector3(2.2, 1.02, 2.4), Vector3(0.94, 0.04, 1.7), SHELL)
+			_compass(Vector3(-3.4, 2.5, 4.82))
+			var mast := Vector3.UP*7.6
+			_beam(mast, mast+Vector3.UP*1.72, 0.11, IRONWOOD)
+			_round(mast+Vector3.UP*1.66, 0.14, 0.03, 0.25, STRAW)
+			for i: int in 5:
+				var a := mast+Vector3(i*0.36, 1.57-i*0.045, sin(i)*0.24)
+				var b := mast+Vector3((i+1)*0.36, 1.57-(i+1)*0.045, sin(i+1)*0.24)
+				_quad(a, b, b+Vector3.DOWN*(4-i)*0.13, a+Vector3.DOWN*(5-i)*0.13, SHELL if i == 1 else POPPY)
+		House.WORKSHOP:
+			_tool_rack(Vector3(3.5, 2.3, -4.48))
+		House.HOME:
+			_block(Vector3(-3.8, 0.4, -1), Vector3(1.5, 0.8, 3.2), TEAK)
+			_block(Vector3(3.7, 0.45, 0), Vector3(1.6, 0.9, 2.4), CEDAR)
+	_frame = frame
+
+
 func _stilts(at: Vector3, yaw: float, color: Color) -> void:
 	_frame = Transform3D(Basis(Vector3.UP, yaw), at)
 	_deck(Vector3(-3, 0, -3), 6, 7, false)
@@ -431,11 +488,7 @@ func _stilts(at: Vector3, yaw: float, color: Color) -> void:
 		_beam(Vector3(x*2.8, -1.8, 3.8), Vector3(x*2.8, -0.32, 1.4), 0.2, CEDAR)
 		_beam(Vector3(x*2.8, 0, 3.8), Vector3(x*2.8, 1.1, 3.8), 0.18, TEAK)
 		_beam(Vector3(x*2.8, 1, 3.8), Vector3(x*2.28, 1, 2.1), 0.14, ROPE)
-	_hut(at, yaw, color)
-
-
-func _hut(at: Vector3, yaw: float, color: Color, kind := House.HOME) -> void:
-	_frame = Transform3D(Basis(Vector3.UP, yaw), at)
+	# Only the remote stilt houses without a landing are solid scenery.
 	_solid(Vector3(0, 1.6, 0), Vector3(4.6, 3.2, 4.2))
 	_box(Vector3(0,2.71,0), Vector3(4.62,0.09,4.22), TEAK)
 	for angle: float in [0.0, PI/2, PI, -PI/2]:
@@ -456,23 +509,16 @@ func _hut(at: Vector3, yaw: float, color: Color, kind := House.HOME) -> void:
 		_box(Vector3(0, 0.25, face), Vector3(half*2, 0.21, 0.13), ROPE)
 		_box(Vector3(0, 2.64, face), Vector3(half*2, 0.22, 0.2), IRONWOOD)
 		var window := Vector3(1 if angle == 0 else 0, 1.64, face+0.03)
-		if angle == 0 and kind == House.LOOKOUT:
-			_compass(window)
-		else:
-			_box(window, Vector3(1.35, 1.16, 0.08), INK)
-			for s: int in [-1, 1]:
-				_box(window + Vector3(0, s*0.58, 0), Vector3(1.6, 0.14, 0.29), CEDAR)
-				if angle != 0 or kind == House.HOME:
-					_box(window + Vector3(s*0.27, 0, 0.06), Vector3(0.06, 1.1, 0.06), ROPE)
-					for slat: int in 5:
-						var p := window + Vector3(s*0.94, slat*0.21-0.51, 0.16)
-						var slant := Vector3(0, 0.21, -0.12)
-						var x := Vector3.RIGHT*0.21
-						_quad(p-x, p+x, p+x+slant, p-x+slant, TEAK if slat%2 else CEDAR)
-			if angle == 0 and kind == House.WORKSHOP:
-				_tool_rack(window)
-			else:
-				_box(window + Vector3.BACK*0.1, Vector3(1.4, 0.08, 0.09), ROPE)
+		_box(window, Vector3(1.35, 1.16, 0.08), INK)
+		for s: int in [-1, 1]:
+			_box(window + Vector3(0, s*0.58, 0), Vector3(1.6, 0.14, 0.29), CEDAR)
+			_box(window + Vector3(s*0.27, 0, 0.06), Vector3(0.06, 1.1, 0.06), ROPE)
+			for slat: int in 5:
+				var p := window + Vector3(s*0.94, slat*0.21-0.51, 0.16)
+				var slant := Vector3(0, 0.21, -0.12)
+				var x := Vector3.RIGHT*0.21
+				_quad(p-x, p+x, p+x+slant, p-x+slant, TEAK if slat%2 else CEDAR)
+		_box(window + Vector3.BACK*0.1, Vector3(1.4, 0.08, 0.09), ROPE)
 		for j: int in 7:
 			if angle == 0 and j < 4:
 				continue
@@ -495,16 +541,6 @@ func _hut(at: Vector3, yaw: float, color: Color, kind := House.HOME) -> void:
 	_box(Vector3(-0.56, 0.97, 2.34), Vector3.ONE*0.14, STRAW)
 	var rise := 2.38 + 0.32*sin(at.x+at.z)
 	_thatch(color, rise)
-	if kind == House.MARKET:
-		_market_canvas()
-	elif kind == House.LOOKOUT:
-		var mast := Vector3(0, 2.68+rise, 0)
-		_beam(mast, mast+Vector3.UP*1.72, 0.11, IRONWOOD)
-		_round(mast+Vector3.UP*1.66, 0.14, 0.03, 0.25, STRAW)
-		for i: int in 5:
-			var a := mast+Vector3(i*0.36, 1.57-i*0.045, sin(i)*0.24)
-			var b := mast+Vector3((i+1)*0.36, 1.57-(i+1)*0.045, sin(i+1)*0.24)
-			_quad(a, b, b+Vector3.DOWN*(4-i)*0.13, a+Vector3.DOWN*(5-i)*0.13, SHELL if i == 1 else POPPY)
 
 
 func _compass(center: Vector3) -> void:

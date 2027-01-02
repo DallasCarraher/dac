@@ -51,7 +51,12 @@ var player: Node3D
 var face: ShaderMaterial
 var animation: AnimationPlayer
 var elapsed := 0.0
-var speaking := false
+var speaking := false:
+	set(value):
+		speaking = value
+		# Keep the courier from walking back outside halfway through a greeting.
+		if who == &"Pip":
+			animation.speed_scale = 0.0 if value else 1.0
 var next_line := 0
 var attention := 0.0
 var gaze := Vector2.ZERO

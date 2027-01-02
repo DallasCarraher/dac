@@ -242,6 +242,12 @@ func _greet(delta: float) -> void:
 		var offset := rig.to_local(player.global_position) - rig.get_bone_pose_position(villager.head)
 		offset.y += 1.2
 		if offset.length() < radius:
+			# Stop just short of the resident's own collision shape.
+			var eye := player.global_position + Vector3.UP*1.2
+			var head := rig.to_global(rig.get_bone_pose_position(villager.head))
+			var sight := PhysicsRayQueryParameters3D.create(eye, head.move_toward(eye, 0.45), 1, [player.get_rid()])
+			if not player.get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+				continue
 			speaker = villager
 			radius = offset.length()
 	if speaker:
