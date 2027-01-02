@@ -76,26 +76,34 @@ of playing, and take about five minutes. The closest level in another game is Ge
 
 ## New things to build
 
-Player and game code that this area depends on:
-- **Make chained jumps, swimming and the sphere into unlocks**, checked with
-  `Progress.has_ability()` like the glide. The bot routes for `level_1` and `level_2` then need
-  `multi_jump` in `abilities`.
-- **Change the village's opening**, which starts Dac in a swimmable lagoon. Before the swim unlock,
-  the lagoon needs shallow water or the new deep-water behavior.
-- **Reusable water**: an area that sets the water level, with the reef fish placed per area. Today
-  both are hand-wired into `ferry_steps.gd`.
-- **Deep water before the unlock**: proposed as a splash and a short flail, then Dac is back on the
-  last dry ground he stood on, with no lost petals.
 - Two ability pickups (multi-jump and swim) that inherit `ability_pickup.tscn`, and a breakable pod.
-- **The boat crossing**: a boat at the village wharf that loads the island, and one on the island
-  that returns to the village. This stands in for the goal and results screen (open question).
-- **Playthrough bot**: swimming and diving, a punch or uppercut at a chosen route point, and hitting
-  targets that block the path. Without these it cannot pass this island. This is the main cost of
-  the blockout stage.
+- The island's boat, which returns Dac to the village. It stands in for the goal and the results
+  screen (see the open questions).
 
 Art, sound and dialogue, costed at stage 3: island rocks and the beach, lantern reuse, the sage's
 rowboat (`reef_raft.glb` may do), the Ruin Keeper model (a Meshy model exists in
 `concept_art/sage/ruin_keeper/`, not rigged), two pickup models, and three to five lines for the sage.
+
+## Changes outside this level
+
+Other areas depend on these too, so each gets its own branch and a pull request into `main` that
+you approve, instead of living on `level/tutorial_island`.
+
+1. **Ability gates**: chained jumps, swimming and the sphere become unlocks in `player/player.gd`,
+   checked with `Progress.has_ability()` like the glide. In the same change, the bot routes for
+   `level_1` and `level_2` get `multi_jump` in `abilities`, and `level_2` also gets `sphere`, because
+   the ring swing throws it.
+2. **The village's opening**: Dac starts in a lagoon he can swim in. Before the swim unlock it needs
+   shallow water or the deep-water behavior below.
+3. **Reusable water and deep water before the unlock**: an area that sets the water level, with the
+   reef fish placed per area. Today both are hand-wired into `ferry_steps.gd`. In deep water before
+   the unlock, Dac splashes, flails briefly and lands back on the last dry ground, with no lost petals
+   (proposed).
+4. **The boat at the village wharf** that loads this island.
+5. **Playthrough bot**: swimming and diving, then a punch or uppercut at a chosen route point and
+   hitting targets that block the path. Until the bot can do these, beats 3, 4 and 7 stay unproven,
+   and the gate page names them. I'd extend the bot before the blockout gate, since it is the
+   main cost of that stage.
 
 ## Out of scope
 
