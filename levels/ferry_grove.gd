@@ -41,11 +41,19 @@ func cove(corner: Vector3) -> void:
 		rock(top - Vector3.UP, top + Vector3.UP*0.5, Vector3.ONE*3.0, GREENS[j%4])
 		palm(top, Vector3.RIGHT, 5.0 + cos(j))
 		rosette(foot + Vector3.FORWARD*3.6, 1.4, true)
-	for j: int in 5:
-		var base := corner + Vector3(9 + j*1.35, 0, -1.7 + sin(j))
-		rock(base - Vector3.UP*2, base + Vector3.UP*(0.45 + 0.4*j), Vector3.ONE*1.65, Color("95634a"))
-		rosette(base + Vector3.FORWARD*1.3, 1.1, j%2 == 0)
-	palm(corner + Vector3(10, 0, -3.2), Vector3.LEFT, 7.2)
+	# Low, broken basalt clusters run out into the surf on either side of the sand.
+	for center: Vector3 in [Vector3(181,-0.65,11), Vector3(192,-0.65,11.3), Vector3(193,-0.65,0.8), Vector3(193,-0.65,-10)]:
+		var size := 0.55 if center.z < 2 else 1.0
+		for j: int in 19:
+			var dir := Vector3.RIGHT.rotated(Vector3.UP, j*2.4)
+			var base := center + dir*sqrt(j)*rng.randf_range(0.35, 0.84)
+			var r := rng.randf_range(0.75, 1.4)*(1.0 - j/20.0)*size
+			var crown := base + Vector3.UP*r*rng.randf_range(0.45, 1.3)
+			rock(base - Vector3.UP*r, crown, Vector3(1.2, 1, 0.93)*r, Color("554650"))
+			rock(crown - Vector3.UP*r*0.23, crown + dir*r*0.14 + Vector3.UP*r*0.27, Vector3.ONE*r*0.8, Color("695655"))
+	for j: int in 9:
+		rosette(Vector3(190 + sin(j*2.4), -0.28, 6.5 + 0.43*j), 0.65 + 0.3*cos(j), j%3 == 1)
+	palm(Vector3(190, -0.38, 8), Vector3.LEFT, 7.2)
 	finish()
 	# Windward Village's outer bank drops fifty metres into the bay. Keep the
 	# terraces below its playable rim, and stagger the shelves across the face.

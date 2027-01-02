@@ -37,6 +37,9 @@ void fragment() {
 		dust = mix(dust*vec3(0.85,0.84,0.94), vec3(0.99,0.72,0.41), beach*0.5);
 		base = mix(dust,turf,smoothstep(1.28,1.62,edge-1.35*beach));
 		base *= 1.0 - smoothstep(2.25,3.1,d)*0.29;
+		// Damp sand follows the waterline rather than the edges of the path.
+		float wet = 1.0 - smoothstep(-0.56, -0.19, pos.y + 0.1*broad + 0.045*fleck);
+		base *= mix(vec3(1.0), vec3(0.56, 0.62, 0.68), wet);
 		base += 0.115 * smoothstep(0.79,0.87,grain) * smoothstep(0.5,0.7,fleck);
 	} else {
 		vec2 face = vec2(pos.x + pos.z, -pos.y + 0.53*pos.x - 0.27*pos.z);

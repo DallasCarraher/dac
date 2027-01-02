@@ -90,12 +90,9 @@ func _ready() -> void:
 	var previous := profile(0)
 	for v: int in previous.size():
 		previous[v].z += 10.0
-	# Turn the cut end of the trail into a sheltered beach, sloping into the lagoon.
-	var lip := previous.duplicate()
-	for j: int in range(3, 7):
-		lip[j] += Vector3(0, -1.4, 3.5 - absf(j - 4.5))
-	for j: int in range(3, 6):
-		quad(previous[j], previous[j+1], lip[j+1], lip[j], TURF[0], true, j-3)
+	previous[4].z = 6.0
+	previous[5].z = 6.0
+	beach(previous)
 	var corner := previous[3] + Vector3.RIGHT*5 + Vector3.DOWN*0.35
 	quad(previous[3], corner, corner + Vector3.UP*7, previous[1], Color("995f46"), true)
 	for i: int in path.size():
@@ -115,7 +112,8 @@ func _ready() -> void:
 		var low := Vector3.DOWN * (1.1 if i in STEPS else 0.0)
 		var colors := [Color("76ac3f"), Color("48813c"), rock, grass, grass, grass, grass.darkened(0.17), rock.lightened(0.26), rock]
 		for j: int in colors.size():
-			if j < 3 or not gap:
+			# The beach replaces the outer shoulder up to the foot of the first step.
+			if (j < 3 or not gap) and not (i <= 2 and j >= 5):
 				var trail := j >= 3 and j <= 5 and not cave
 				quad(previous[j], previous[j+1], edge[j+1] + low, edge[j] + low, colors[j], j >= 2 and j <= 5, j-3 if trail else -1, i)
 			if i in STEPS:
@@ -162,6 +160,35 @@ func _ready() -> void:
 	lighthouse()
 	add_child(preload("res://levels/ferry_village.gd").new())
 	add_child(ruins)
+
+
+func beach(rear: PackedVector3Array) -> void:
+	var step := profile(2)
+	var foot := step[6] - Vector3.UP*1.1
+	# Each inland anchor pairs with a point below the surf. The longer arc around
+	# the palm forms a spit, with shallow scoops on either side of it.
+	var inland := PackedVector3Array([rear[3], rear[4], rear[5], profile(0)[5], profile(1)[5], step[5] - Vector3.UP*1.1])
+	var sea := PackedVector3Array([Vector3(176,-1,15), Vector3(184,-1,10.8),
+		Vector3(193,-1,14), Vector3(193,-1,1), Vector3(196,-1,-6), foot + Vector3(2,-1,0)])
+	for i: int in range(inland.size()-1):
+		var a := inland[i]
+		var b := sea[i]
+		var inner := a.lerp(b, 0.48).slide(Vector3.UP)
+		for j: int in range(1, 17):
+			var t := j/16.0
+			var d := inland[i].lerp(inland[i+1], t)
+			var c := sea[i].cubic_interpolate(sea[i+1], sea[maxi(0,i-1)], sea[mini(i+2,sea.size()-1)], t)
+			var ripple := 0.34*sin(c.x*1.4 + c.z) + 0.15*sin(c.z*2.4 - c.x*2.1)
+			c += (c-d).slide(Vector3.UP).normalized()*ripple*sin(PI*t)
+			# Keep dry sand level until the last few metres, including under the pier.
+			var next := d.lerp(c, 0.48).slide(Vector3.UP)
+			if i == inland.size()-2:
+				next = next.lerp(foot, smoothstep(0.55, 1.0, t))
+			quad(a, inner, next, d, TURF[0], true, 1)
+			quad(inner, b, c, next, TURF[0], true, 1)
+			inner = next
+			a = d
+			b = c
 
 
 func heading(i: int) -> Basis:
