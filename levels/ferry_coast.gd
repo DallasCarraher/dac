@@ -35,6 +35,7 @@ var terrain := SurfaceTool.new()
 var faces := PackedVector3Array()
 var materials: Dictionary[Color, StandardMaterial3D]
 var ruins := preload("res://levels/ferry_ruins.gd").new()
+var grove := preload("res://levels/ferry_grove.gd").new()
 
 
 func _ready() -> void:
@@ -83,7 +84,6 @@ func _ready() -> void:
 	mat.set_shader_parameter("grass", preload("res://levels/meadow.png"))
 	mat.set_shader_parameter("stone", preload("res://levels/sandstone.png"))
 	terrain.set_material(mat)
-	var grove := preload("res://levels/ferry_grove.gd").new()
 	add_child(grove)
 	grove.reef()
 	grove.basin(path)
@@ -138,8 +138,8 @@ func _ready() -> void:
 					var deck := BoxShape3D.new()
 					deck.size = Vector3(4.2, 0.5, 4.2)
 					raft.get_node("Collision").shape = deck
-					for plank: int in 7:
-						box(raft, Vector3(0, -0.25, (plank-3)*0.6), Vector3(4.2, 0.5, 0.58), GOLD if plank in [0, 6] else TEAL)
+					ruins._module(raft, preload("res://levels/reef_raft.glb"), Vector3.ZERO, preload("res://levels/quay.tres"))
+					ruins.inlay(raft, ruins.Mark.CURRENT, Transform3D(heading(i+j), Vector3.DOWN*0.06), 1.65)
 					add_child(raft)
 				else:
 					islet(path[i+j], 2.55 if j in [0, 3] else 2.25)
@@ -160,8 +160,8 @@ func _ready() -> void:
 	shape.set_faces(faces)
 	solid(self, shape, Vector3.ZERO)
 	lighthouse()
-	add_child(preload("res://levels/ferry_village.gd").new())
 	add_child(ruins)
+	add_child(preload("res://levels/ferry_village.gd").new())
 
 
 func beach(rear: PackedVector3Array) -> void:
@@ -424,7 +424,7 @@ func landmark(i: int) -> void:
 	plinth.radius = 3.5
 	plinth.height = 3.0
 	solid(self, plinth, base + Vector3.DOWN*0.5)
-	column(base - Vector3.UP*2, 3.85, 3.5, 2.75, Color("975633") if i == 103 else TEAL)
+	column(base - Vector3.UP*2, 3.85, 3.5, 2.75, Color("975633") if i == 103 else ruins.SLATE)
 	column(base + Vector3.UP*0.75, 3.6, 3.6, 0.25, Color("85bd34") if i == 103 else GOLD)
 	if i != 214:
 		var core := CylinderShape3D.new()
@@ -471,21 +471,17 @@ func landmark(i: int) -> void:
 				var step := BoxShape3D.new()
 				step.size = Vector3(width, 1.35, width)
 				var at := Vector3.UP*(1.675+j*1.35)
-				box(shrine, at, step.size, CREAM if j%2 else TEAL)
+				box(shrine, at, step.size, ruins.SLATE if j%2 else ruins.RECESS)
 				solid(shrine, step, at)
-			var crest := TorusMesh.new()
-			crest.inner_radius = 1.75
-			crest.outer_radius = 2.15
-			piece(shrine, crest, Vector3.UP*10, GOLD).rotation.x = PI/2
 		154, 256: # A tilted sun dial and its floating garden counterpart.
 			var garden := i == 256
-			column(base + Vector3.UP, 2.2, 0.6, 4, CREAM)
-			oval(hub, Vector3.ONE*1.65, Color("38efd7") if garden else GOLD)
+			column(base + Vector3.UP, 2.2, 0.6, 4, ruins.SLATE)
+			oval(hub, Vector3.ONE*1.65, ruins.BLOOM if garden else GOLD)
 			for j: int in 3:
 				var hoop := TorusMesh.new()
 				hoop.inner_radius = 3.0 + j*0.86
 				hoop.outer_radius = hoop.inner_radius + 0.32
-				var ring := piece(self, hoop, hub + Vector3.UP*(j*2 if garden else 0), GOLD if j%2 else TEAL)
+				var ring := piece(self, hoop, hub + Vector3.UP*(j*2 if garden else 0), GOLD if j%2 else ruins.GRANITE)
 				ring.basis = heading(i) * Basis(Vector3.RIGHT, 0.18 if garden else 1.05+j*0.5)
 			if garden:
 				for j: int in 8:

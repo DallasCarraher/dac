@@ -1,5 +1,5 @@
 class_name Enemy
-extends Area3D
+extends AttackTarget
 ## Patrols from side to side. Touching it costs one health segment.
 
 @export_range(1, 40) var health: int = 1
@@ -56,6 +56,10 @@ func walk_speed() -> float:
 func face(direction: Vector3, delta: float) -> void:
 	var angle: float = atan2(-direction.x, -direction.z) - global_rotation.y
 	visual.rotation.y = lerp_angle(visual.rotation.y, angle, 1.0 - exp(-delta * 10.0))
+
+
+func can_be_hit() -> bool:
+	return is_in_group("enemies") and not evading
 
 
 func center() -> Vector3:

@@ -4,8 +4,10 @@ enum Job { FISH, DELIVER, MEND, WATCH }
 
 var job: Job
 var body := Node3D.new()
+var eyes: MeshInstance3D
 var arms: Array[Node3D] = []
 var feet: Array[Node3D] = []
+var basket: Node3D
 var clock: float
 var greeting := 0.0
 var player: Node3D
@@ -15,8 +17,11 @@ func _process(delta: float) -> void:
 	clock += delta
 	var distance := player.global_position.distance_squared_to(global_position)
 	visible = distance < 65.0*65.0
+	if basket:
+		basket.get_parent().visible = visible
 	if not visible:
 		return
+	eyes.scale.y = lerpf(0.14, 1.0, smoothstep(0.045, 0.11, absf(fmod(clock, 3.8) - 1.9)))
 	var beat := sin(clock*2.4)
 	body.position.y = 0.68 + beat*0.024
 	match job:
@@ -29,8 +34,15 @@ func _process(delta: float) -> void:
 		Job.DELIVER:
 			var phase := clock*0.86
 			var pace := cos(phase)
-			position.x = 1.65*sin(phase)
-			rotation.y = 1.54*clampf(pace*4, -1, 1)
+			position.x = clampf(2.05*sin(phase), -1.65, 1.65)
+			rotation.y = 1.54*clampf(pace*5, -1, 1)
+			# Load at the right end of the walk. The Current lifts the basket
+			# while the courier is away, then lowers it for the return trip.
+			var carried := body.position + basis.z*0.54 + Vector3.DOWN*0.07
+			var cycle := -sin((phase-PI/2)*0.5)
+			var docked := smoothstep(-0.32, -0.12, cycle)
+			var height := 0.72 + 1.22*smoothstep(0.0, 0.84, cycle)
+			basket.position = (position + carried - basket.get_parent().position).lerp(Vector3.UP*height, docked)
 			var stride := sin(clock*9.0)*absf(pace)
 			body.position.y += absf(stride)*0.08
 			for j: int in 2:

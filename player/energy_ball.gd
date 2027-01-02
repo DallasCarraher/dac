@@ -34,7 +34,7 @@ var size: float = 1.0
 var cooldown_left: float = 0.0
 var age: float = 0.0
 var burst_tween: Tween
-var target: Enemy = null
+var target: AttackTarget = null
 var ring: SwingRing = null
 
 @onready var player: Player = get_parent()
@@ -87,21 +87,21 @@ func _process(delta: float) -> void:
 		hand_glow.scale = Vector3.ONE * 0.42
 
 
-## The marker and the throw use the same priority: nearby enemy, ring, distant enemy.
+## The marker and the throw use the same priority: nearby target, ring, distant target.
 func aim_target() -> Node3D:
 	if player.locked_enemy:
 		return player.locked_enemy
-	var enemy: Enemy = find_target(throw_range)
+	var enemy := find_target(throw_range, aim_assist_angle, true)
 	if enemy:
 		return enemy
 	var nearby_ring: SwingRing = find_ring()
 	if nearby_ring:
 		return nearby_ring
-	return find_target(ricochet_range, 30.0) if Progress.has_ability("ricochet") else null
+	return find_target(ricochet_range, 30.0, true) if Progress.has_ability("ricochet") else null
 
 
 ## Whether a throw gets as far as this enemy.
-func in_range(enemy: Enemy) -> bool:
+func in_range(enemy: AttackTarget) -> bool:
 	var reach: float = ricochet_range if Progress.has_ability("ricochet") else throw_range
 	return (player.global_position + Vector3.UP * hold_offset.y).distance_to(enemy.center()) <= reach
 
@@ -120,7 +120,7 @@ func throw(charged: bool) -> void:
 		shot.burst_time = burst_time
 		shot.hit_freeze_time = hit_freeze_time
 		shot.bounces = max_bounces if upgraded else 0
-		shot.target = aim as Enemy
+		shot.target = aim as AttackTarget
 		if charged:
 			shot.damage = 3
 			shot.size = 1.6
@@ -182,12 +182,12 @@ func fly(delta: float) -> void:
 			$GrabSound.play()
 			player.start_swing()
 		return
-	if is_instance_valid(target) and target.evading:
+	if is_instance_valid(target) and not target.can_be_hit():
 		target = null
-	if is_instance_valid(target) and target.is_in_group("enemies"):
+	if is_instance_valid(target):
 		direction = global_position.direction_to(target.center())
 	for area: Area3D in get_overlapping_areas():
-		if area is Enemy and area.is_in_group("enemies") and not area.evading:
+		if area is AttackTarget and area.can_be_hit():
 			if area.hit_by_sphere(direction, damage):
 				freeze()
 				player.camera_arm.shake()
@@ -229,7 +229,7 @@ func freeze() -> void:
 
 
 ## Whether an enemy is within `distance_limit` with no wall in between.
-func can_reach(enemy: Enemy, distance_limit: float) -> bool:
+func can_reach(enemy: AttackTarget, distance_limit: float) -> bool:
 	var origin: Vector3 = player.global_position + Vector3.UP * hold_offset.y
 	if origin.distance_to(enemy.center()) > distance_limit:
 		return false
@@ -238,15 +238,19 @@ func can_reach(enemy: Enemy, distance_limit: float) -> bool:
 
 
 # Measure reach in 3D from throwing height, but don't require aiming up at flyers.
-func find_target(distance_limit: float, angle: float = aim_assist_angle) -> Enemy:
-	var best: Enemy = null
+func find_target(distance_limit: float, angle: float, include_scenery: bool = false) -> AttackTarget:
+	var best: AttackTarget = null
 	var best_distance: float = distance_limit
 	var origin: Vector3 = player.global_position + Vector3.UP * hold_offset.y
-	for enemy: Enemy in get_tree().get_nodes_in_group("enemies"):
+	var candidates := get_tree().get_nodes_in_group("enemies")
+	if include_scenery:
+		candidates.append_array(get_tree().get_nodes_in_group("attack_targets"))
+	for enemy: AttackTarget in candidates:
 		var to_enemy: Vector3 = enemy.center() - origin
 		var distance: float = to_enemy.length()
 		to_enemy.y = 0.0
-		if distance > best_distance or rad_to_deg(player.facing.angle_to(to_enemy)) > angle:
+		var cone := angle if enemy is Enemy else minf(angle, 25.0)
+		if distance > best_distance or rad_to_deg(player.facing.angle_to(to_enemy)) > cone:
 			continue
 		if can_reach(enemy, distance_limit):
 			best = enemy

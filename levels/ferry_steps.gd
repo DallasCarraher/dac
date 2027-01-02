@@ -1,14 +1,23 @@
 extends "res://levels/level.gd"
 
 const Coast := preload("res://levels/ferry_coast.gd")
+const Greeting := preload("res://levels/greeting.gd")
 @export var bridge_rise_time: float = 0.65
+@export var greeting_distance: float = 2.65
+@export var greeting_duration: float = 4.0
 @onready var coast: Coast = $Platforms
 @onready var fish: ReefFish = $ReefFish
+var hand_spray: Dictionary[String, CPUParticles3D] = {}
+var ripple_age := 1.0
+@onready var dialogue: RichTextLabel = $HUD/Dialogue
+@onready var villagers := get_tree().get_nodes_in_group("villagers")
+var speaker: Greeting
+var visit_position: Vector3
+var visit_time := 0.0
 var targets: Dictionary[int, Array] = {}
 var nearest := 0
 var checkpoint := 0
-var hand_spray: Dictionary[String, CPUParticles3D] = {}
-var ripple_age := 1.0
+var reveal: Camera3D
 
 
 func _ready() -> void:
@@ -29,24 +38,27 @@ func _ready() -> void:
 		var landing := i in Coast.FORKS or i in Coast.SHOALS
 		var on_trail := i not in Coast.BRIDGES and i-1 not in Coast.BRIDGES and i not in Coast.STEPS
 		if landing or (on_trail and (i % 9 == 0 or i+1 in Coast.BRIDGES) and i-1 not in Coast.SHOALS and i-2 not in Coast.SHOALS):
-			var pad: Area3D = preload("res://checkpoint/checkpoint.tscn").instantiate()
+			var pad: Checkpoint = preload("res://checkpoint/checkpoint.tscn").instantiate()
 			pad.position = coast.path[i] + Vector3.UP * 0.05
 			pad.basis = coast.heading(i)
-			var area := BoxShape3D.new()
-			area.size = Vector3(coast.widths[i]*2, 6, 1.5)
-			pad.get_node("Collision").shape = area
-			# Keep the trigger and respawn on the trail, with the lamp off to one side.
-			pad.get_node("Mesh").hide()
-			var lamp := MeshInstance3D.new()
-			lamp.name = "Lantern"
-			lamp.mesh = coast.ruins.lantern
-			lamp.set_surface_override_material(1, coast.ruins.unlit)
-			lamp.position.x = -1.8 if i in Coast.SHOALS else -2.4
-			lamp.visibility_range_end = 75.0
-			pad.add_child(lamp)
-			pad.body_entered.connect(reach_pad.bind(i, pad))
+			pad.lantern_offset = -1.8 if i in Coast.SHOALS else -2.4
 			add_child(pad)
+			for part: MeshInstance3D in pad.get_node("Lantern").get_children():
+				if part != pad.core:
+					part.material_override = preload("res://levels/quay.tres")
+			var frame := Transform3D(Basis(Vector3.RIGHT, PI/2), Vector3(0,1.18,0.67))
+			var badge := coast.ruins.inlay(pad.get_node("Lantern"), coast.ruins.Mark.MOUTH, frame, 0.56)
+			pad.activated.connect(func() -> void:
+				checkpoint = i
+				badge.mesh = coast.ruins.keys[coast.ruins.Mark.ANSWER]
+			)
+	for i: int in coast.ruins.puzzles:
+		place_whorl(i, coast.ruins.puzzles[i].crossing.to_global(Vector3(0, 1.1, -15.25)), "Numa")
 	super()
+	for i: int in coast.ruins.puzzles:
+		var puzzle := coast.ruins.puzzles[i]
+		puzzle.restore($Collectibles.get_node("Trail%dNuma" % i))
+		puzzle.powered.connect(show_crossing.bind(puzzle))
 	player.camera_arm.rotation_degrees.x = -15.0
 	player.respawned.connect(reset_view)
 	player.character.splash.connect(splash)
@@ -88,24 +100,9 @@ func splash(at: Vector3, entering: bool) -> void:
 	sound.play()
 
 
-func reach_pad(body: Node3D, i: int, pad: Area3D) -> void:
-	if body == player and i > checkpoint:
-		checkpoint = i
-		var lamp: MeshInstance3D = pad.get_node("Lantern")
-		lamp.set_surface_override_material(1, null)
-		var glow := OmniLight3D.new()
-		glow.position.y = 1.55
-		glow.light_color = coast.ruins.LIGHT
-		glow.omni_range = 4.2
-		glow.light_energy = 5.0
-		lamp.add_child(glow)
-	elif body == player:
-		# Don't let a previously skipped pad replace a later save on the way down.
-		pad.active = true
-
-
 func reset_view() -> void:
 	fish.retreat(player)
+	end_reveal()
 	nearest = checkpoint
 	player.camera_arm.rotation.y = coast.heading(checkpoint).get_euler().y
 	player.camera_arm.rotation_degrees.x = -15.0
@@ -146,7 +143,43 @@ func training(i: int, count: int) -> void:
 			face.rotation.x = PI/2
 
 
+func show_crossing(puzzle: NumaGate) -> void:
+	# Don't take the camera from a player running or jumping past the puzzle.
+	if finished or not player.is_on_floor() or not player.move_input().is_zero_approx() or player.position.distance_to(puzzle.global_position) > 18.0:
+		return
+	var camera := Camera3D.new()
+	reveal = camera
+	camera.name = "CrossingReveal"
+	puzzle.crossing.add_child(camera)
+	var shot := camera.create_tween()
+	var start := Vector3(0 if puzzle.linked else -4.5, 5.2, 3.0)
+	var approach := func(t: float) -> void:
+		camera.position = start.lerp(Vector3(0, 3.1, -2), t)
+		camera.look_at(puzzle.crossing.to_global(Vector3(0, 1.0+t, -6.0-t*6)))
+		camera.fov = lerpf(62.0, 45.0, t)
+	approach.call(0.0)
+	camera.make_current()
+	shot.tween_method(approach, 0.0, 1.0, 2.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	# Cut inside once the seal has cleared the doorway.
+	shot.tween_callback(func() -> void:
+		camera.position = Vector3(0, 2.35, -12.6)
+		camera.rotation = Vector3.ZERO
+	)
+	shot.tween_property(camera, "position:z", -13.15, 1.15).set_trans(Tween.TRANS_SINE)
+	shot.tween_callback(end_reveal)
+
+
+func end_reveal() -> void:
+	if reveal:
+		player.camera_arm.camera.make_current()
+		reveal.queue_free()
+		reveal = null
+
+
 func _physics_process(delta: float) -> void:
+	if reveal and (not player.move_input().is_zero_approx() or not player.is_on_floor()):
+		end_reveal()
+	_greet(delta)
 	if finished:
 		return
 	var pos := player.position
@@ -183,11 +216,49 @@ func _physics_process(delta: float) -> void:
 		rise.tween_property(coast.bridges[i], "position:y", coast.path[i].y, bridge_rise_time)
 
 
+func _greet(delta: float) -> void:
+	# A courier walking past a stationary Dac shouldn't restart the conversation.
+	if speaker and (finished or reveal or player.global_position.distance_to(visit_position) > greeting_distance):
+		speaker.speaking = false
+		speaker = null
+		visit_time = 0.0
+		dialogue.hide()
+	if speaker:
+		visit_time += delta
+		if speaker.speaking and visit_time >= greeting_duration:
+			speaker.speaking = false
+			dialogue.hide()
+		return
+	if finished or reveal or not player.is_on_floor() or not player.move_input().is_zero_approx():
+		visit_time = 0.0
+		return
+	visit_time += delta
+	if visit_time < 0.2:
+		return
+	var radius := greeting_distance
+	for villager: Greeting in villagers:
+		var rig := villager.get_skeleton()
+		# Pip and Vela walk away from their scene origins.
+		var offset := rig.to_local(player.global_position) - rig.get_bone_pose_position(villager.head)
+		offset.y += 1.2
+		if offset.length() < radius:
+			speaker = villager
+			radius = offset.length()
+	if speaker:
+		visit_position = player.global_position
+		visit_time = 0.0
+		speaker.speaking = true
+		dialogue.text = speaker.speak()
+		dialogue.show()
+
+
 func _on_goal_reached() -> void:
 	super()
 	message_label.text = "Ferry Steps   •   %d/%d Whorls\nJump to replay" % [collected, total]
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if reveal and (event.is_action_pressed("jump") or event.is_action_pressed("attack") or event.is_action_pressed("punch") or event.is_action_pressed("spin")):
+		end_reveal()
 	if can_continue and event.is_action_pressed("jump"):
 		get_tree().reload_current_scene()

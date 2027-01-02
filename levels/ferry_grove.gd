@@ -191,6 +191,41 @@ func plant(i: int, center: Vector3, edge: PackedVector3Array, previous: PackedVe
 		finish()
 
 
+func overgrow(frame: Transform3D, span: float, rise: float, stones: Array) -> void:
+	for side: int in [-1, 1]:
+		var count: int = stones[0 if side < 0 else 1]
+		var foot := frame * Vector3(side*span, 0, 0)
+		for j: int in 6:
+			var root := foot + frame.basis * Vector3(side*rng.randf_range(0.1, 1.5), 0, rng.randf_range(0.86, 1.65))
+			rock(root - Vector3.UP*0.52, root + Vector3.UP*0.23, Vector3.ONE*0.46, GREENS[j%4])
+			rosette(root, rng.randf_range(0.35, 0.86), j == 1)
+		if not count:
+			continue
+		# The crowns collect soil. Only drape the outer joints so the trail stays clear.
+		for j: int in range(0, count, 2):
+			var angle := (j + 0.72)*PI/15
+			var joint := frame * Vector3(side*cos(angle)*span*1.14, rise + sin(angle)*span*1.14, 0.65)
+			var along := frame.basis.x
+			rock(joint - Vector3.UP*0.3, joint + Vector3.UP*0.13, Vector3(0.66, 0.34, 0.53), GREENS[j%3])
+			rosette(joint, rng.randf_range(0.32, 0.65), j == 2)
+			vines(joint + frame.basis.z*0.37, along, 5, 13)
+	finish(105.0)
+
+
+func vines(anchor: Vector3, along: Vector3, shortest: int, longest: int) -> void:
+	for strand: int in 3:
+		var p := anchor + along*(strand-1)*0.28
+		var links := rng.randi_range(shortest, longest)
+		for k: int in links:
+			var tip := p - Vector3.UP*0.23 + along*0.08*cos(k*0.91 + strand)
+			var sway := Vector3(k,k,k+1)*0.029
+			var edge := along * 0.026
+			triangle(p-edge, p+edge, tip, Color("395222"), sway)
+			var leaf := p + along*(0.29 if k%2 else -0.29) - Vector3.UP*0.32
+			triangle(p, leaf, tip, GREENS[(k+strand)%4], sway)
+			p = tip
+
+
 func finish(view_distance: float = 96.0) -> void:
 	var batch := MeshInstance3D.new()
 	surface.set_material(paint)

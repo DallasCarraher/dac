@@ -129,11 +129,12 @@ var uppercut_left: float = 0.0
 var uppercut_start: float = 0.0
 # True from flicking the right stick until it returns to the middle, so one flick switches once.
 var flicked: bool = false
-var marked_enemy: Enemy
+var marked_target: AttackTarget
 var lock_progress: float = 0.0
 var attack: Attack = Attack.NONE
 var phase: float = 0.0
-var struck: Array[Enemy] = []
+var struck: Array[AttackTarget] = []
+var punch_blocked := false
 var spin_hang_left: float = 0.0
 var spin_hang_used: bool = false
 var queued_throw: bool = false
@@ -192,6 +193,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		attack = Attack.PUNCH if event.is_action_pressed("punch") else Attack.KICK
 		phase = 0.0
 		struck.clear()
+		punch_blocked = false
 		if attack == Attack.KICK and not is_on_floor() and not spin_hang_used:
 			spin_hang_left = spin_hang_time
 			spin_hang_used = true
@@ -249,12 +251,12 @@ func kick_angle() -> float:
 func strike() -> void:
 	var origin: Vector3 = global_position + Vector3.UP * 0.8
 	var right: Vector3 = facing.cross(Vector3.UP)
-	for enemy: Enemy in get_tree().get_nodes_in_group("enemies"):
+	for enemy: AttackTarget in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("attack_targets"):
 		var point: Vector3 = enemy.melee_point()
 		var offset: Vector3 = point - origin
 		# The uppercut reaches from the waist to above the raised fist.
 		var highest: float = 1.5 if attack == Attack.UPPERCUT else 0.95
-		if enemy in struck or enemy.evading or offset.y < -0.95 or offset.y > highest:
+		if enemy in struck or not enemy.can_be_hit() or offset.y < -0.95 or offset.y > highest:
 			continue
 		if attack == Attack.UPPERCUT:
 			if Vector2(offset.x, offset.z).length() > uppercut_radius:
@@ -269,6 +271,8 @@ func strike() -> void:
 		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 			continue
 		struck.append(enemy)
+		if attack == Attack.PUNCH and not enemy is Enemy:
+			punch_blocked = true
 		if attack != Attack.KICK:
 			punch_connected.emit(point - facing * 0.5 + Vector3.UP * 0.18)
 		if surge.active():
@@ -388,7 +392,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = run.x
 	velocity.z = run.y
 	# Only add the dash for this slide. It must not become permanent air speed.
-	var lunging: bool = attack == Attack.PUNCH and is_on_floor() and phase < 0.75
+	var lunging: bool = attack == Attack.PUNCH and not punch_blocked and is_on_floor() and phase < 0.75
 	if lunging:
 		var step: float = smoothstep(0.14, 0.67, phase) - smoothstep(0.14, 0.67, previous_phase)
 		velocity.x = facing.x * lunge_distance * step / delta
@@ -404,9 +408,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = run.y
 	if (attack == Attack.PUNCH and phase >= 0.22 and phase <= 0.62) or (attack == Attack.KICK and phase >= 0.16 and phase <= 0.83) or (attack == Attack.UPPERCUT and phase >= 0.08):
 		strike()
-	var enemy: Enemy = null if energy_ball.ring else energy_ball.aim_target() as Enemy
-	if enemy != marked_enemy:
-		marked_enemy = enemy
+	var enemy: AttackTarget = null if energy_ball.ring else energy_ball.aim_target() as AttackTarget
+	if enemy != marked_target:
+		marked_target = enemy
 		lock_progress = 0.0
 	target_marker.visible = enemy != null
 	if enemy:
@@ -463,8 +467,8 @@ func update_lock(delta: float) -> void:
 		return
 	# The enemy he is already aiming at comes first, then the nearest one. A new press also looks behind him,
 	# but while the button stays down only enemies ahead count, so the camera never whips round by itself.
-	if is_instance_valid(marked_enemy) and marked_enemy.is_in_group("enemies"):
-		locked_enemy = marked_enemy
+	if is_instance_valid(marked_target) and marked_target.is_in_group("enemies"):
+		locked_enemy = marked_target as Enemy
 	else:
 		locked_enemy = energy_ball.find_target(lock_range, 90.0 if held else 360.0)
 
@@ -634,7 +638,7 @@ func respawn() -> void:
 func cancel_attacks() -> void:
 	locked_enemy = null
 	uppercut_left = 0.0
-	marked_enemy = null
+	marked_target = null
 	target_marker.hide()
 	attack = Attack.NONE
 	spin_hang_left = 0.0
