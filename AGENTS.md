@@ -42,14 +42,28 @@ tutors and does not write solutions. Here, write the code.
 
 ## Scope
 
-- Separate linear levels, like Rayman 2. No open world or level streaming.
-- Backtracking works like Rayman 2: an ability found in one level lets the player return to an
-  earlier level for collectibles they could see but not reach. Never require going back to finish.
-- Two levels and two abilities (glide and ring swing) are enough for now. Make them fun before adding
-  more of either.
+- The target for the end of March 2027 is the prologue and first act, held to the quality of
+  Jak and Daxter and Rayman 2: the home island, a tutorial island, and two or three levels. An
+  ending is not required by then. `design/levels/README.md` lists the levels and their stages.
+- The home island (Ferry Steps) is a hub like Jak and Daxter's village. Levels connect to it, and
+  finishing one opens a part of the island that was locked. Each area is its own scene. No open
+  world or level streaming.
+- Dac starts with only his base movement. The sphere throw, swimming, glide and ring swing are
+  unlocks. An ability also lets the player return to an earlier level for collectibles they could
+  see but not reach.
+- `levels/level_1.tscn` and `levels/level_2.tscn` are gray-box test areas, not part of the story.
 - Gameplay before art. Use primitives and free placeholder assets (Kenney, Quaternius, Mixamo)
   until a level is fun to play.
 - Push back on features that don't serve finishing this short, polished game.
+
+## Canon and process
+
+- `design/` is the one source of truth for the story, the characters, the style guide and the
+  movement metrics. Read it before designing anything. What is not written there is not decided:
+  ask Dallas, then write his answer there.
+- A level or area is built in stages that Dallas approves one at a time. Load the
+  `producing-levels` skill to start, continue or report on one, or when Dallas gives playtest
+  notes on one.
 
 ## How the game fits together
 
