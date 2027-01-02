@@ -3,6 +3,7 @@ extends MenuScene
 
 @export_range(4.0, 15.0) var play_seconds: float = 5.2
 @export_range(0.1, 0.8) var hop_height: float = 0.38
+@export_range(0.0, 1.5) var salamander_motion: float = 1.0
 @export_range(0.0, 12.0) var drift_degrees: float = 6.0
 @export_range(8.0, 60.0) var drift_seconds: float = 20.0
 
@@ -23,7 +24,14 @@ func _ready() -> void:
 	character.rotation.y = atan2(-player.facing.x, -player.facing.z)
 	play.hop_height = hop_height
 	play.friend = character.find_child("Salamander", true, false)
+	play.perch = play.friend.get_node("RightPerch").transform
 	character.arms.get_skeleton().add_child(play)
+	var rig: Skeleton3D = play.friend.find_child("Skeleton3D", true, false)
+	var pose := SalamanderPose.new()
+	pose.play = play
+	pose.strength = salamander_motion
+	rig.add_child(pose)
+	pose.fit(rig, rig.get_child(0))
 	next_idle()
 	$Menu/Buttons/FerrySteps.pressed.connect(get_tree().change_scene_to_file.bind("res://levels/ferry_steps.tscn"))
 	for i: int in levels.size():
@@ -99,19 +107,92 @@ func _on_new_game_pressed() -> void:
 		show_progress()
 
 
+## Release the shoulder grip and pose the companion in his own upright frame.
+class SalamanderPose extends SkeletonModifier3D:
+	var play: CompanionPlay
+	var strength: float
+	var standing: Array[Transform3D] = []
+	var face := ShaderMaterial.new()
+
+	func fit(rig: Skeleton3D, model: MeshInstance3D) -> void:
+		# The imported rest pose hugs Dac. The skin's bind pose stands on four feet.
+		standing.resize(rig.get_bone_count())
+		for i: int in model.skin.get_bind_count():
+			var bone := rig.find_bone(model.skin.get_bind_name(i))
+			standing[bone] = model.skin.get_bind_pose(i).affine_inverse()
+		for i: int in range(standing.size() - 1, 0, -1):
+			standing[i] = standing[rig.get_bone_parent(i)].affine_inverse() * standing[i]
+
+		# Keep the unposed face coordinates across UV seams and head turns.
+		var arrays := model.mesh.surface_get_arrays(0)
+		var colors := PackedColorArray()
+		for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			colors.append(Color(point.x + 0.5, point.y + 0.5, point.z))
+		arrays[Mesh.ARRAY_COLOR] = colors
+		face.shader = preload("res://menu/salamander_face.gdshader")
+		face.set_shader_parameter("skin", model.get_active_material(0).albedo_texture)
+		model.mesh = ArrayMesh.new()
+		model.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		model.material_override = face
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var rig := get_skeleton()
+		for i: int in standing.size():
+			rig.set_bone_pose(i, rig.get_bone_pose(i).interpolate_with(standing[i], play.free_weight))
+		face.set_shader_parameter("blink", play.blink)
+		face.set_shader_parameter("laugh", play.laughing)
+		face.set_shader_parameter("surprise", smoothstep(0.18, 0.94, play.airborne))
+		var beat := TAU * play.phase
+		var spring := play.airborne - play.crouch
+		var breath := sin(3.0 * beat)
+		bend("chest", Vector3(-0.12 * spring - 0.05 * breath, 0, 0))
+		bend("neck1", Vector3(0.26 * play.airborne + play.nod, play.peek, 0.12 * breath))
+		bend("head", Vector3(0.11 * sin(5.0 * beat) + play.nod, 0, -0.35 * play.peek))
+		for side: String in [".L", ".R"]:
+			var spread := play.airborne if side == ".L" else -play.airborne
+			bend("frontUpr" + side, Vector3(-1.14 * play.airborne - 0.58 * play.crouch, 0, 0.46 * spread))
+			bend("rearUpr" + side, Vector3(play.airborne + 0.58 * play.crouch, 0, 0.35 * spread))
+		# The wave reaches the curled tip last.
+		var wave := 4.0 * beat
+		for bone: String in ["hips", "tail1", "tail3", "tail4"]:
+			bend(bone, Vector3(0.23 * sin(wave) - 0.22 * spring, 0.2 * cos(wave), 0))
+			wave -= 0.85
+
+	func bend(bone: String, angles: Vector3) -> void:
+		var rig := get_skeleton()
+		var index := rig.find_bone(bone)
+		rig.set_bone_pose_rotation(index, Quaternion.from_euler(angles * strength) * rig.get_bone_pose_rotation(index))
+
+
 ## Every game starts and ends on the shoulder, layered over the normal idle.
 class CompanionPlay extends SkeletonModifier3D:
 	var idle: int = -1
 	var phase: float
 	var hop_height: float
 	var friend: Node3D
+	var perch: Transform3D
+	var free_weight: float
+	var blink: float
+	var laughing: float
+	var yaw: float
+	var flip: float
+	var airborne: float
+	var crouch: float
+	var nod: float
+	var peek: float
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var reach := smoothstep(0.09, 0.21, phase) - smoothstep(0.85, 0.96, phase)
 		var travel := clampf((phase - 0.21) / 0.08, 0, 1) - clampf((phase - 0.77) / 0.08, 0, 1)
 		var arc := 4.0 * travel * (1.0 - travel)
-		var turn_weight := smoothstep(0.0, 1.0, travel)
+		var pitch := 0.48 * arc * cos(PI * travel) * signf(phase - 0.5)
+		free_weight = smoothstep(0.0, 1.0, travel)
 		var landing := dip(0.29)
+		airborne = arc
+		crouch = dip(0.18) + landing + dip(0.74) + dip(0.85)
+		nod = 0.0
+		peek = 0.0
+		flip = 0.0
 		var skeleton := get_skeleton()
 		var head := skeleton.find_bone("Head")
 		var look := skeleton.get_bone_global_pose(head)
@@ -120,17 +201,26 @@ class CompanionPlay extends SkeletonModifier3D:
 		var target: Vector3
 		if idle == Idle.PERCH:
 			# Peek over the fringe and sway with Dac as he tries to look up.
-			var sway := sin((phase - 0.29) * TAU * 2.5) * turn_weight
+			var sway := sin((phase - 0.29) * TAU * 2.5) * free_weight
+			peek = 0.46 * sway
+			laughing = smoothstep(0.48, 0.55, phase) - smoothstep(0.67, 0.73, phase)
+			nod = laughing * (0.25 + 0.09 * sin(phase * TAU * 12.0))
+			blink = blink_at(0.39) + blink_at(0.64)
 			var glance := Vector3(0.28 + 0.12 * arc - 0.12 * landing, 0.3 * sway, -0.19 * sway)
 			look.origin.y -= 0.04 * landing
 			look.basis = look.basis.slerp(Basis.from_euler(glance), reach)
 			skeleton.set_bone_global_pose(head, look)
 			target = look * Vector3(0.04, 0.43, -0.12)
-			friend.rotation = Vector3(-0.3, 0.48 + sway * 0.45, 0.6 - sway * 0.18) * turn_weight
+			yaw = -PI + 0.38 * sway
 		elif idle == Idle.PALMS:
 			# Cross in front of the chest, then spring back to the first hand.
 			var cross := clampf((phase - 0.38) / 0.08, 0, 1) - clampf((phase - 0.60) / 0.08, 0, 1)
 			var leap := 4.0 * cross * (1.0 - cross)
+			airborne += leap
+			crouch += dip(0.35) + dip(0.46) + dip(0.57) + dip(0.68)
+			peek = 0.42 * (dip(0.34) - dip(0.56))
+			blink = blink_at(0.47)
+			laughing = smoothstep(0.46, 0.5, phase) - smoothstep(0.56, 0.6, phase)
 			var right := Vector3(0.55, 0.64 - 0.065 * (landing + dip(0.68)), -0.44)
 			var left := Vector3(-0.55, 0.67 - 0.065 * dip(0.46), -0.44)
 			right.y += 0.045 * dip(0.36)
@@ -143,18 +233,32 @@ class CompanionPlay extends SkeletonModifier3D:
 			look.origin.y += 0.07 * leap * leap
 			look.basis = look.basis.slerp(Basis.from_euler(glance), reach)
 			skeleton.set_bone_global_pose(head, look)
-			target = right.lerp(left, cross) + Vector3(0, 0.15 + leap * hop_height * 0.38, -0.1)
+			# Hop to turn around rather than sliding planted feet across the palm.
 			var turn := smoothstep(0.48, 0.57, phase) - smoothstep(0.69, 0.77, phase)
-			friend.rotation = Vector3(0, 2.15 - turn * 3.1, 0.68) * turn_weight
+			var bounce := 4.0 * turn * (1.0 - turn)
+			airborne += 0.45 * bounce
+			pitch += 0.52 * leap * cos(PI * cross) * signf(phase - 0.5)
+			target = right.lerp(left, cross) + Vector3(lerpf(-0.10, 0.10, cross), 0.19, -0.08)
+			target.y += hop_height * (0.38 * leap + 0.2 * bounce)
+			yaw = -1.78 - turn * 2.73
 		else:
-			target = toss_and_catch(look, head, reach, turn_weight, arc)
+			target = toss_and_catch(look, head, reach, arc)
 
 		# The companion's fitted perch is relative to the moving spine, not the wrist.
 		target = (spine * chest).lerp(target, travel) + Vector3.UP * arc * hop_height
 		if idle == Idle.PERCH:
 			# Clear the ear on both sides of the jump.
 			target.x += 0.24 * arc
-		friend.position = spine.affine_inverse() * target - friend.basis * chest
+		# Cancel the fitted shoulder tilt while away. Pitch along each jump arc.
+		var upright := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch + flip)
+		var released := spine.basis.inverse() * upright * perch.basis.orthonormalized().inverse()
+		friend.basis = Basis.IDENTITY.slerp(released, free_weight)
+		var pivot := chest.lerp(perch * Vector3(0, -0.25, 0.15), free_weight)
+		target.y -= 0.035 * crouch * free_weight
+		friend.position = spine.affine_inverse() * target - friend.basis * pivot
+
+	func blink_at(start: float) -> float:
+		return smoothstep(start, start + 0.012, phase) - smoothstep(start + 0.022, start + 0.04, phase)
 
 	# Absorb the weight quickly, then take a little longer to recover.
 	func dip(start: float) -> float:
@@ -167,7 +271,7 @@ class CompanionPlay extends SkeletonModifier3D:
 		var raised := Transform3D(Basis.from_euler(Vector3(-1.9, 0, roll)), wrist)
 		skeleton.set_bone_global_pose(hand, skeleton.get_bone_global_pose(hand).interpolate_with(raised, reach))
 
-	func toss_and_catch(look: Transform3D, head: int, reach: float, travel: float, arc: float) -> Vector3:
+	func toss_and_catch(look: Transform3D, head: int, reach: float, arc: float) -> Vector3:
 		# Bring them nose to nose. Dac rocks back with two little laughs.
 		var nuzzle := smoothstep(0.33, 0.42, phase) - smoothstep(0.43, 0.51, phase)
 		var laugh := smoothstep(0.42, 0.46, phase) - smoothstep(0.51, 0.56, phase)
@@ -176,6 +280,11 @@ class CompanionPlay extends SkeletonModifier3D:
 		var windup := smoothstep(0.54, 0.59, phase) - smoothstep(0.59, 0.625, phase)
 		var toss := clampf((phase - 0.62) / 0.09, 0, 1)
 		var flight := 4.0 * toss * (1.0 - toss)
+		airborne += flight
+		crouch += windup + dip(0.71)
+		nod = -0.14 * free_weight + 0.1 * nuzzle - 0.12 * chuckle
+		blink = blink_at(0.4) + blink_at(0.71)
+		laughing = laugh * 0.88 + 0.12 * chuckle
 		# Follow the idle pose so the two noses meet even as Dac shifts his weight.
 		var wrist := Vector3(0.54, 1.15, -0.35).lerp(look.origin + Vector3(0.40, -0.465, -0.25), nuzzle)
 		wrist.y += 0.025 * chuckle - 0.12 * windup - 0.08 * dip(0.71) - 0.05 * dip(0.29)
@@ -186,6 +295,7 @@ class CompanionPlay extends SkeletonModifier3D:
 		look.basis = look.basis.slerp(Basis.from_euler(glance), reach)
 		look.origin += Vector3(0.05, 0, -0.04) * nuzzle + Vector3.UP * 0.025 * chuckle
 		get_skeleton().set_bone_global_pose(head, look)
-		friend.rotation = Vector3(0, 2.15, 0.68 - nuzzle * 0.27 + windup * 0.22) * travel
-		friend.rotate_object_local(Vector3.FORWARD, TAU * lerpf(toss, smoothstep(0.0, 1.0, toss), 0.3))
-		return wrist + Vector3(0, 0.15 + flight * hop_height, -0.1)
+		yaw = -2.12 + 0.98 * nuzzle - 0.55 * laugh
+		flip = -TAU * lerpf(toss, smoothstep(0.0, 1.0, toss), 0.5)
+		var palm := Vector3(-0.07, 0.19, -0.08).lerp(Vector3(0, 0.15, -0.1), nuzzle)
+		return wrist + palm + Vector3.UP * flight * hop_height
