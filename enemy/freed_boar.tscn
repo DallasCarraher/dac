@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemy/freed_boar.gd" id="1_boar"]
+[ext_resource type="PackedScene" path="res://enemy/freed_boar.glb" id="2_model"]
+[ext_resource type="Script" path="res://enemy/boar_model.gd" id="3_poser"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_hit.ogg" id="4_bonk"]
+[ext_resource type="AudioStream" path="res://player/player_jump.ogg" id="5_hop"]
+[ext_resource type="AudioStream" path="res://player/energy_throw.ogg" id="6_sneeze"]
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_dot"]
+material = SubResource("Material_dot")
+size = Vector2(0.35, 0.35)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="FreedBoar" type="Node3D"]
+script = ExtResource("1_boar")
+part_time = 1.4
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(-0.55, 0, 0, 0, 0.55, 0, 0, 0, -0.55, 0, 0, 0)
+script = ExtResource("3_poser")
+stride = 0.8
+
+[node name="Nose" type="BoneAttachment3D" parent="."]
+bone_name = "Head"
+use_external_skeleton = true
+external_skeleton = NodePath("../Model/Boar/Skeleton3D")
+
+[node name="Snout" type="Node3D" parent="Nose"]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0, 0.12, 0.54)
+
+[node name="Puff" type="CPUParticles3D" parent="Nose"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8)
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.6
+one_shot = true
+explosiveness = 0.9
+mesh = SubResource("Mesh_dot")
+direction = Vector3(0, 0, 1)
+spread = 22.0
+gravity = Vector3(0, -1, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 7.0
+damping_min = 6.0
+damping_max = 9.0
+scale_amount_curve = SubResource("Curve_shrink")
+
+[node name="BonkSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("4_bonk")
+volume_db = 4.0
+pitch_scale = 0.6
+bus = &"Effects"
+
+[node name="SneezeSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("6_sneeze")
+volume_db = 4.0
+pitch_scale = 0.7
+bus = &"Effects"
+
+[node name="HopSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("5_hop")
+volume_db = -6.0
+pitch_scale = 1.4
+bus = &"Effects"

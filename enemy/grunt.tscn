@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemy/grunt.gd" id="1_grunt"]
+[ext_resource type="PackedScene" path="res://enemy/grunt.glb" id="2_model"]
+[ext_resource type="PackedScene" path="res://enemy/energy_disc.tscn" id="3_disc"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_hit.ogg" id="4_hit"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_burst.ogg" id="5_burst"]
+[ext_resource type="PackedScene" path="res://enemy/health_bar.tscn" id="health_bar"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.5
+height = 3.4
+
+[sub_resource type="CapsuleShape3D" id="Shape_solid"]
+radius = 0.4
+height = 3.4
+
+[sub_resource type="Gradient" id="Gradient_glow"]
+offsets = PackedFloat32Array(0, 0.25, 0.45, 1)
+colors = PackedColorArray(1, 0.95, 1, 1, 0.8, 0.55, 1, 1, 0.5, 0.16, 1, 0.45, 0.5, 0.16, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_glow"]
+gradient = SubResource("Gradient_glow")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_glow"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("Texture_glow")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_glow"]
+material = SubResource("Material_glow")
+size = Vector2(0.8, 0.8)
+
+[sub_resource type="Gradient" id="Gradient_eye"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(1, 0.25, 0.12, 0.6, 1, 0.05, 0.02, 0.25, 1, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_eye"]
+gradient = SubResource("Gradient_eye")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_eye"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("Texture_eye")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_eye"]
+material = SubResource("Material_eye")
+size = Vector2(0.36, 0.36)
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+offsets = PackedFloat32Array(0, 0.4, 0.48, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_dot"]
+material = SubResource("Material_dot")
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_leak"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.65, 0.3, 1, 0.9, 0.3, 0.25, 0.36, 0.6, 0.25, 0.23, 0.28, 0)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StandardMaterial3D" id="Material_scrap"]
+albedo_color = Color(0.27, 0.25, 0.25, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_scrap"]
+material = SubResource("Material_scrap")
+size = Vector3(0.24, 0.05, 0.18)
+
+[sub_resource type="AudioStreamRandomizer" id="Randomizer_hit"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("4_hit")
+
+[sub_resource type="AudioStreamRandomizer" id="Randomizer_burst"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("5_burst")
+
+[node name="Grunt" type="Area3D" groups=["enemies"]]
+script = ExtResource("1_grunt")
+projectile = ExtResource("3_disc")
+sight_range = 8.0
+give_up_range = 13.0
+alert_time = 0.4
+alert_hop_height = 0.0
+chase_speed = 1.2
+stagger_time = 0.8
+health = 5
+patrol_distance = 2.0
+patrol_speed = 1.2
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+shape = SubResource("Shape_body")
+
+[node name="Solid" type="AnimatableBody3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+sync_to_physics = false
+
+[node name="Collision" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+shape = SubResource("Shape_solid")
+
+[node name="Visual" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+
+[node name="Model" parent="Visual" instance=ExtResource("2_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -2.15, 0)
+
+[node name="Muzzle" type="Node3D" parent="Visual"]
+
+[node name="Glow" type="MeshInstance3D" parent="Visual/Muzzle"]
+cast_shadow = 0
+mesh = SubResource("Mesh_glow")
+
+[node name="Eyes" type="BoneAttachment3D" parent="Visual"]
+bone_name = "mixamorig_Head"
+use_external_skeleton = true
+external_skeleton = NodePath("../Model/Armature/Skeleton3D")
+
+[node name="Left" type="MeshInstance3D" parent="Visual/Eyes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.32, 0.14)
+cast_shadow = 0
+mesh = SubResource("Mesh_eye")
+
+[node name="Right" type="MeshInstance3D" parent="Visual/Eyes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.32, 0.14)
+cast_shadow = 0
+mesh = SubResource("Mesh_eye")
+
+[node name="Leak" type="CPUParticles3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.9
+mesh = SubResource("Mesh_dot")
+emission_shape = 1
+emission_sphere_radius = 0.2
+direction = Vector3(0, 1, 0)
+spread = 25.0
+gravity = Vector3(0, 1, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 1.2
+scale_amount_min = 0.5
+scale_amount_max = 1.1
+color_ramp = SubResource("Gradient_leak")
+
+[node name="Burst" type="CPUParticles3D" parent="Visual"]
+cast_shadow = 0
+emitting = false
+amount = 36
+lifetime = 0.8
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_dot")
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 2.5
+initial_velocity_max = 6.0
+damping_min = 4.0
+damping_max = 6.0
+scale_amount_min = 0.8
+scale_amount_max = 1.8
+scale_amount_curve = SubResource("Curve_shrink")
+color = Color(0.6, 0.25, 1, 1)
+
+[node name="Scrap" type="CPUParticles3D" parent="Visual"]
+emitting = false
+amount = 14
+lifetime = 0.8
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_scrap")
+direction = Vector3(0, 1, 0)
+spread = 80.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 4.0
+initial_velocity_max = 7.0
+angular_velocity_min = -600.0
+angular_velocity_max = 600.0
+particle_flag_rotate_y = true
+
+[node name="BlastLight" type="OmniLight3D" parent="Visual"]
+light_color = Color(0.6, 0.25, 1, 1)
+light_energy = 0.0
+omni_range = 6.0
+
+[node name="HitSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+stream = SubResource("Randomizer_hit")
+volume_db = 4.0
+max_db = 6.0
+bus = &"Effects"
+
+[node name="BurstSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+stream = SubResource("Randomizer_burst")
+volume_db = -5.0
+pitch_scale = 0.8
+bus = &"Effects"
+
+[node name="HealthBar" parent="." instance=ExtResource("health_bar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)

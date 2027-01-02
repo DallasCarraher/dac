@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/numa_surge.gd" id="1_surge"]
+[ext_resource type="AudioStream" path="res://checkpoint/checkpoint_reached.ogg" id="2_chime"]
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+offsets = PackedFloat32Array(0, 0.25, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0.25, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_dot"]
+material = SubResource("Material_dot")
+size = Vector2(0.26, 0.26)
+
+[sub_resource type="Gradient" id="Gradient_pearl"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.68, 0.76, 0.84, 0.92)
+colors = PackedColorArray(1, 1, 1, 1, 1, 0.8, 0.27, 1, 0.39, 1, 0.97, 1, 0.7, 0.97, 0.35, 1, 1, 0.44, 0.25, 1)
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, -0.7, 0, 1, Vector2(1, 0.25), -0.7, 0.0, 1, 0]
+point_count = 2
+
+[node name="NumaSurge" type="Node3D"]
+script = ExtResource("1_surge")
+
+[node name="Wisps" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+cast_shadow = 0
+emitting = false
+amount = 46
+lifetime = 0.8
+lifetime_randomness = 0.4
+visibility_aabb = AABB(-8, -4, -8, 16, 12, 16)
+mesh = SubResource("Mesh_dot")
+emission_shape = 3
+emission_box_extents = Vector3(0.42, 0.75, 0.42)
+direction = Vector3(0, 1, 0)
+spread = 25.0
+gravity = Vector3(0, 1.5, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 1.6
+scale_amount_min = 0.3
+scale_amount_max = 1.0
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_fade")
+color_initial_ramp = SubResource("Gradient_pearl")
+
+[node name="Splash" type="CPUParticles3D" parent="."]
+top_level = true
+cast_shadow = 0
+emitting = false
+amount = 42
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+lifetime_randomness = 0.4
+visibility_aabb = AABB(-6, -6, -6, 12, 12, 12)
+mesh = SubResource("Mesh_dot")
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 9.0
+damping_min = 9.0
+damping_max = 12.0
+scale_amount_min = 0.8
+scale_amount_max = 2.2
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_fade")
+color_initial_ramp = SubResource("Gradient_pearl")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 0.0
+omni_range = 5.0
+
+[node name="StartSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_chime")
+pitch_scale = 1.35
+bus = &"Effects"
+
+[node name="EndSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_chime")
+volume_db = -6.0
+pitch_scale = 0.6
+bus = &"Effects"

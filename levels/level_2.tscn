@@ -4,9 +4,10 @@
 [ext_resource type="PackedScene" path="res://ability_pickup/glide_pickup.tscn" id="glide_pickup"]
 [ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://collectible/collectible.tscn" id="collectible"]
-[ext_resource type="PackedScene" path="res://enemy/enemy.tscn" id="enemy"]
-[ext_resource type="PackedScene" path="res://enemy/chaser.tscn" id="chaser"]
-[ext_resource type="PackedScene" path="res://enemy/flyer.tscn" id="flyer"]
+[ext_resource type="PackedScene" path="res://enemy/robot_crab.tscn" id="robot_crab"]
+[ext_resource type="PackedScene" path="res://enemy/robot_boar.tscn" id="robot_boar"]
+[ext_resource type="PackedScene" path="res://enemy/robot_bird.tscn" id="robot_bird"]
+[ext_resource type="PackedScene" path="res://enemy/trooper.tscn" id="trooper"]
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
 [ext_resource type="PackedScene" path="res://swing_ring/swing_ring.tscn" id="swing_ring"]
 [ext_resource type="PackedScene" path="res://moving_platform/moving_platform.tscn" id="moving_platform"]
@@ -51,6 +52,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, -0.5, -18.25)
 use_collision = true
 size = Vector3(8.0, 9, 5.5)
 material = SubResource("Material_dark")
+
+[node name="BoarWallBack" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.1, -21.5)
+use_collision = true
+size = Vector3(9, 10.2, 1)
+material = SubResource("Material_light")
+
+[node name="BoarWallSide" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.1, -18.25)
+use_collision = true
+size = Vector3(1, 10.2, 5.5)
+material = SubResource("Material_light")
 
 [node name="HazardLedge" type="CSGBox3D" parent="Platforms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.0, -18.25)
@@ -137,17 +150,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 13.9, -45.5)
 [node name="Collectible15" parent="Collectibles" instance=ExtResource("collectible")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 13.9, -47)
 
-[node name="Enemy" parent="." instance=ExtResource("enemy")]
+[node name="RobotCrab" parent="." instance=ExtResource("robot_crab")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 3, -10.75)
 patrol_distance = 2.0
 
-[node name="Chaser" parent="." instance=ExtResource("chaser")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.6, -39)
-patrol_distance = 3.0
+[node name="RobotBoar" parent="." instance=ExtResource("robot_boar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 4, -18.75)
 
-[node name="Flyer" parent="." instance=ExtResource("flyer")]
-position = Vector3(6, 11.35, -46)
-patrol_distance = 3.5
+[node name="Trooper1" parent="." instance=ExtResource("trooper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 9.6, -38.5)
+
+[node name="Trooper2" parent="." instance=ExtResource("trooper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 9.6, -40)
+
+[node name="RobotBird" parent="." instance=ExtResource("robot_bird")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 12.9, -46.5)
 
 [node name="Checkpoint" parent="." instance=ExtResource("checkpoint")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.75, 5, -18.25)

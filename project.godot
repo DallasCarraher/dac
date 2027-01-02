@@ -315,6 +315,10 @@ punch={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":70), Object(InputEventJoypadButton,"button_index":2)]
 }
+lock_on={
+"deadzone": 0.4,
+"events": [Object(InputEventMouseButton,"button_index":2), Object(InputEventKey,"physical_keycode":4194325), Object(InputEventJoypadMotion,"axis":4,"axis_value":1.0)]
+}
 spin={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventJoypadButton,"button_index":3)]

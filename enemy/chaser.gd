@@ -24,6 +24,8 @@ enum State { PATROL, ALERT, CHASE, RETURN }
 
 var state: State = State.PATROL
 var stagger_left: float = 0.0
+# True while a thrown sphere is what hits it.
+var stung: bool = false
 var alert_left: float = 0.0
 var velocity: Vector3 = Vector3.ZERO
 
@@ -57,11 +59,11 @@ func _physics_process(delta: float) -> void:
 				visual.position.y = visual_height
 				state = State.CHASE
 		State.CHASE:
-			walk_toward(player.global_position, chase_speed, delta)
+			chase(delta)
 			if distance > give_up_range:
 				state = State.RETURN
 		State.RETURN:
-			walk_toward(start, patrol_speed, delta)
+			walk_toward(start, walk_speed(), delta)
 			if distance < sight_range:
 				notice()
 			elif global_position.distance_to(start) < 0.1:
@@ -71,18 +73,44 @@ func _physics_process(delta: float) -> void:
 
 func hit(direction: Vector3, damage: int = 1) -> void:
 	super(direction, damage)
-	if health <= 0:
-		return
+	if health > 0:
+		if stung:
+			sting()
+		else:
+			flinch()
+
+
+func sphere_hit(direction: Vector3, damage: int) -> void:
+	stung = true
+	super(direction, damage)
+	stung = false
+
+
+## Reacts to a sphere that didn't finish it.
+func sting() -> void:
+	flinch()
+
+
+## Reacts to a hit that didn't finish it.
+func flinch() -> void:
 	# Lose the horns on the first hit. Keep the hurtbox available to the next sphere.
 	$Visual/LeftHorn.hide()
 	$Visual/RightHorn.hide()
+	stagger()
+	body.scale = Vector3(1.3, 0.55, 1.3)
+	create_tween().tween_property(body, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func stagger() -> void:
 	monitoring = false
 	stagger_left = stagger_time
 	velocity = Vector3.ZERO
 	visual.position.y = visual_height
 	state = State.CHASE
-	body.scale = Vector3(1.3, 0.55, 1.3)
-	create_tween().tween_property(body, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func chase(delta: float) -> void:
+	walk_toward(player.global_position, chase_speed, delta)
 
 
 func notice() -> void:
@@ -109,6 +137,8 @@ func has_floor_toward(direction: Vector3) -> bool:
 	var from: Vector3 = global_position + direction.normalized() * edge_margin + Vector3.UP * 0.5
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN)
 	query.exclude = [player.get_rid()]
+	# Only the level counts as floor, not solid enemies on layer 2.
+	query.collision_mask = 1
 	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 

@@ -8,6 +8,10 @@ extends SpringArm3D
 @export var mouse_sensitivity: float = 0.15
 ## Degrees the camera turns per second with the right stick pushed all the way.
 @export var stick_speed: float = 180.0
+## How long the camera takes to swing in behind the player when he locks on, in seconds.
+@export var lock_lag: float = 0.14
+## How far to the side the camera sits while locked on, in degrees, so the player doesn't hide the enemy.
+@export var lock_side_angle: float = 9.0
 ## How far down the camera can look, in degrees.
 @export var min_pitch: float = -70.0
 ## How far up the camera can look, in degrees.
@@ -48,7 +52,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Runs on physics ticks, right after the player moves, so the two never drift apart and jitter.
 func _physics_process(delta: float) -> void:
-	turn(Input.get_vector("look_left", "look_right", "look_up", "look_down") * stick_speed * delta)
+	var stick: Vector2 = Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if player.locked_enemy:
+		# Sideways flicks switch enemies instead.
+		stick.x = 0.0
+	turn(stick * stick_speed * delta)
+
+	if player.locking:
+		var behind: float = atan2(-player.facing.x, -player.facing.z)
+		if player.locked_enemy:
+			behind += deg_to_rad(lock_side_angle)
+		rotation.y = lerp_angle(rotation.y, behind, 1.0 - exp(-delta / lock_lag))
 
 	var target: Vector3 = player.global_position + offset
 	# Close a fixed share of the gap per second. exp() keeps that share the same at any tick rate.

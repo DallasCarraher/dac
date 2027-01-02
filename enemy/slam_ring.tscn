@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemy/slam_ring.gd" id="1_ring"]
+[ext_resource type="Shader" path="res://enemy/slam_ring.gdshader" id="2_shader"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_burst.ogg" id="3_slam"]
+
+[sub_resource type="ShaderMaterial" id="Material_core"]
+render_priority = 1
+shader = ExtResource("2_shader")
+shader_parameter/low_color = Color(1, 0.93, 1, 1)
+shader_parameter/high_color = Color(0.75, 0.45, 1, 1)
+shader_parameter/height = 0.4
+
+[sub_resource type="TorusMesh" id="Mesh_core"]
+material = SubResource("Material_core")
+inner_radius = 0.9
+outer_radius = 1.1
+rings = 96
+ring_segments = 8
+
+[sub_resource type="ShaderMaterial" id="Material_wall"]
+render_priority = 0
+shader = ExtResource("2_shader")
+shader_parameter/low_color = Color(0.72, 0.4, 1, 1)
+shader_parameter/high_color = Color(0.5, 0.16, 1, 1)
+shader_parameter/height = 0.55
+
+[sub_resource type="CylinderMesh" id="Mesh_wall"]
+material = SubResource("Material_wall")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.55
+radial_segments = 96
+rings = 4
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="Gradient" id="Gradient_dust"]
+offsets = PackedFloat32Array(0, 0.4, 0.48, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dust"]
+gradient = SubResource("Gradient_dust")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_dust"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = SubResource("Texture_dust")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_dust"]
+material = SubResource("Material_dust")
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="SlamRing" type="Node3D"]
+script = ExtResource("1_ring")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+cast_shadow = 0
+custom_aabb = AABB(-12, -1, -12, 24, 3, 24)
+mesh = SubResource("Mesh_core")
+
+[node name="Wall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+cast_shadow = 0
+custom_aabb = AABB(-12, -1, -12, 24, 3, 24)
+mesh = SubResource("Mesh_wall")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+cast_shadow = 0
+amount = 30
+lifetime = 0.6
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_dust")
+direction = Vector3(0, 1, 0)
+spread = 75.0
+gravity = Vector3(0, -9, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 6.0
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("Curve_shrink")
+color = Color(0.6, 0.28, 1, 1)
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+light_color = Color(0.55, 0.2, 1, 1)
+light_energy = 2.5
+omni_range = 7.0
+
+[node name="SlamSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("3_slam")
+volume_db = 2.0
+pitch_scale = 0.45
+autoplay = true
+bus = &"Effects"

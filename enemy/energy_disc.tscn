@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemy/energy_disc.gd" id="1_disc"]
+[ext_resource type="AudioStream" path="res://player/energy_throw.ogg" id="2_fire"]
+
+[sub_resource type="SphereShape3D" id="Shape_disc"]
+radius = 0.2
+
+[sub_resource type="StandardMaterial3D" id="Material_core"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.88, 1, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_core"]
+material = SubResource("Material_core")
+radius = 0.2
+height = 0.09
+radial_segments = 16
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Material_rim"]
+shading_mode = 0
+albedo_color = Color(0.5, 0.16, 1, 1)
+
+[sub_resource type="TorusMesh" id="Mesh_rim"]
+material = SubResource("Material_rim")
+inner_radius = 0.2
+outer_radius = 0.3
+rings = 20
+ring_segments = 8
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+offsets = PackedFloat32Array(0, 0.4, 0.48, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_dot"]
+material = SubResource("Material_dot")
+size = Vector2(0.4, 0.4)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, -1.0, 0, 1, Vector2(1, 0), -1.0, 0.0, 1, 0]
+point_count = 2
+
+[node name="EnergyDisc" type="Area3D"]
+script = ExtResource("1_disc")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_disc")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Visual"]
+cast_shadow = 0
+mesh = SubResource("Mesh_core")
+
+[node name="Rim" type="MeshInstance3D" parent="Visual"]
+cast_shadow = 0
+mesh = SubResource("Mesh_rim")
+
+[node name="Light" type="OmniLight3D" parent="Visual"]
+light_color = Color(0.55, 0.2, 1, 1)
+light_energy = 1.2
+omni_range = 3.0
+
+[node name="Trail" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 12
+lifetime = 0.25
+mesh = SubResource("Mesh_dot")
+gravity = Vector3(0, 0, 0)
+initial_velocity_max = 0.3
+spread = 180.0
+scale_amount_min = 0.5
+scale_amount_max = 0.8
+scale_amount_curve = SubResource("Curve_shrink")
+color = Color(0.55, 0.2, 1, 1)
+
+[node name="Burst" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_dot")
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 3.5
+scale_amount_curve = SubResource("Curve_shrink")
+color = Color(0.6, 0.28, 1, 1)
+
+[node name="FireSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("2_fire")
+volume_db = 2.0
+pitch_scale = 0.6
+autoplay = true
+bus = &"Effects"

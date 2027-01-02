@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://detejnchhq6ew" path="res://player/player_camera.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://player/energy_ball.tscn" id="3_ball"]
 [ext_resource type="PackedScene" path="res://player/character.tscn" id="4_character"]
+[ext_resource type="PackedScene" path="res://player/numa_surge.tscn" id="5_surge"]
 [ext_resource type="AudioStream" path="res://player/player_land.ogg" id="landsound"]
 [ext_resource type="AudioStream" path="res://player/player_jump.ogg" id="jumpsound"]
 [ext_resource type="AudioStream" path="res://player/player_death.ogg" id="deathsound"]
@@ -32,6 +33,7 @@ streams_count = 1
 stream_0/stream = ExtResource("deathsound")
 
 [node name="Player" type="CharacterBody3D" unique_id=1425113986 groups=["player"]]
+collision_mask = 3
 script = ExtResource("1_player")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=76229579]
@@ -57,6 +59,8 @@ fixed_size = true
 texture = ExtResource("marker")
 
 [node name="Character" parent="." instance=ExtResource("4_character")]
+
+[node name="NumaSurge" parent="." instance=ExtResource("5_surge")]
 
 [node name="JumpSound" type="AudioStreamPlayer" parent="." unique_id=1390022417]
 stream = SubResource("Randomizer_jumpsound")

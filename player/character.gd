@@ -8,6 +8,14 @@ extends Node3D
 @export var walk_stride_length: float = 1.6
 ## Below this share of full speed he walks instead of running, from 0 to 1.
 @export var walk_below: float = 0.5
+## How far one full cycle of sidesteps carries him while locked on, in meters. Lower means quicker feet.
+@export var shuffle_stride: float = 1.5
+## How far each foot swings from its place in a sidestep, in meters.
+@export var shuffle_reach: float = 0.24
+## How high each foot lifts in a sidestep, in meters.
+@export var shuffle_lift: float = 0.2
+## How far he leans into a sidestep, in degrees.
+@export var shuffle_lean: float = 9.0
 ## How long turning toward a new direction takes to catch up, in seconds.
 @export var turn_lag: float = 0.04
 ## Limit the first frame of a sharp reversal so the body turns instead of snapping.
@@ -62,6 +70,12 @@ const BODY_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"JumpRise", &"
 const LOOPING_CLIPS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Fall", &"Glide", &"Tuck"]
 
 var clip: StringName = &""
+# Sidestepping or backing away while locked on. `shuffle_phase` counts cycles of the feet.
+var shuffling: bool = false
+var shuffle_weight: float = 0.0
+var shuffle_phase: float = 0.0
+# The way he moves compared to the way he faces. Only differs from forward while locked on.
+var travel: Vector3 = Vector3.FORWARD
 var flip_left: float = 0.0
 var glide_draw: float = 0.0
 var snap_weight: float = 0.0
@@ -180,7 +194,7 @@ func _physics_process(delta: float) -> void:
 	rotation.y += clampf(yaw, -turn_step, turn_step)
 	var swinging: bool = player.energy_ball.state == EnergyBall.State.HOOKED
 	var throwing: bool = player.attack == Player.Attack.THROW or player.charge > 0.2
-	var melee: bool = player.attack in [Player.Attack.PUNCH, Player.Attack.KICK]
+	var melee: bool = player.attack in Player.MELEE
 	if throwing or melee:
 		flip_left = 0.0
 		roll_left = 0.0
@@ -213,7 +227,14 @@ func _physics_process(delta: float) -> void:
 	var lift: float = 0.0
 	var flipping: bool = flip_left > 0.0 and flip_left <= flip_time
 	arms.release(delta)
-	if melee:
+	var ground: Vector3 = Vector3(player.velocity.x, 0.0, player.velocity.z)
+	travel = Vector3.FORWARD
+	if player.locking and ground.length() > 0.3:
+		travel = ground.normalized().rotated(Vector3.UP, -facing_angle)
+	shuffling = false
+	if player.attack == Player.Attack.UPPERCUT:
+		play(&"JumpRise")
+	elif melee:
 		play(&"Idle")
 	elif roll_left > 0.0 or flipping:
 		# A jump during the roll starts right away, and he finishes turning in the air.
@@ -228,10 +249,13 @@ func _physics_process(delta: float) -> void:
 		lift = cheer(delta)
 	elif on_floor:
 		speed = move_on_ground()
+		if shuffling:
+			shuffle_phase = fposmod(shuffle_phase + ground.length() * delta / shuffle_stride, 1.0)
 	elif player.gliding and flip_left <= 0.0:
 		play(&"Glide")
 	else:
 		play(&"JumpRise" if player.velocity.y > 0.0 else &"Fall")
+	shuffle_weight = move_toward(shuffle_weight, 1.0 if shuffling else 0.0, delta / 0.1)
 	if melee or swinging or flipping or roll_left > 0.0 or celebrating:
 		# These actions need both hands immediately.
 		glide_draw = 0.0
@@ -266,7 +290,8 @@ func _physics_process(delta: float) -> void:
 		turned = 1.0 - flip_left / flip_time
 	# Gather into the tuck, turn fastest in the middle, then open up to land.
 	turned = smoothstep(0.0, 1.0, turned)
-	var turn := Basis(Vector3.RIGHT, -TAU * turned)
+	var tip: Vector3 = Vector3.UP.cross(travel)
+	var turn := Basis(tip, TAU * turned + deg_to_rad(shuffle_lean) * shuffle_weight)
 	# Keep the soles anchored. The first pulse reverses briefly as he settles.
 	var stretch: float = squash * bounce * cos((1.0 - absf(bounce)) * PI)
 	var t: float = player.phase
@@ -277,6 +302,10 @@ func _physics_process(delta: float) -> void:
 	if player.attack == Player.Attack.KICK:
 		turn = Basis(Vector3.UP, player.kick_angle()) * Basis(Vector3.BACK, 0.39 * sin(PI * t))
 		lift = 0.22 * sin(PI * t)
+	elif player.attack == Player.Attack.UPPERCUT:
+		# Coil down, then unwind once around the raised fist.
+		turn = Basis(Vector3.UP, TAU * smoothstep(0.05, 0.75, t))
+		stretch += 0.2 * sin(PI * minf(t / 0.6, 1.0))
 	elif player.attack == Player.Attack.PUNCH:
 		var drive: float = smoothstep(0.16, 0.34, t) * (1.0 - smoothstep(0.56, 1.0, t))
 		var coil: float = sin(PI * minf(t / 0.3, 1.0))
@@ -349,6 +378,11 @@ func move_on_ground() -> float:
 	if run < 0.05:
 		if land_left <= 0.0:
 			play(&"Idle")
+		return 1.0
+	# There is no sidestep clip, so the feet are placed by `ArmPoser`. Forward still uses the run.
+	if player.locking and travel.z > -0.75:
+		shuffling = true
+		play(&"Idle")
 		return 1.0
 	var walking: bool = run < walk_below
 	play(&"Walk" if walking else &"Run")

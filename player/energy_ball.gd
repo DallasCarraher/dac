@@ -29,6 +29,8 @@ var direction: Vector3 = Vector3.FORWARD
 var traveled: float = 0.0
 var bounces: int = 0
 var damage: int = 1
+# How much bigger the ball looks than a normal one.
+var size: float = 1.0
 var cooldown_left: float = 0.0
 var age: float = 0.0
 var burst_tween: Tween
@@ -66,7 +68,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	age += delta
 	ball.visible = state == State.FLYING or state == State.HOOKED
-	ball.scale = Vector3.ONE * (1.0 + 0.08 * sin(age * 22.0)) * (1.6 if damage > 1 else 1.0)
+	ball.scale = Vector3.ONE * (1.0 + 0.08 * sin(age * 22.0)) * size
 	sparkles.emitting = state == State.FLYING
 	tether.visible = state == State.HOOKED
 	hand_glow.visible = tether.visible
@@ -87,6 +89,8 @@ func _process(delta: float) -> void:
 
 ## The marker and the throw use the same priority: nearby enemy, ring, distant enemy.
 func aim_target() -> Node3D:
+	if player.locked_enemy:
+		return player.locked_enemy
 	var enemy: Enemy = find_target(throw_range)
 	if enemy:
 		return enemy
@@ -94,6 +98,12 @@ func aim_target() -> Node3D:
 	if nearby_ring:
 		return nearby_ring
 	return find_target(ricochet_range, 30.0) if Progress.has_ability("ricochet") else null
+
+
+## Whether a throw gets as far as this enemy.
+func in_range(enemy: Enemy) -> bool:
+	var reach: float = ricochet_range if Progress.has_ability("ricochet") else throw_range
+	return (player.global_position + Vector3.UP * hold_offset.y).distance_to(enemy.center()) <= reach
 
 
 func throw(charged: bool) -> void:
@@ -113,10 +123,13 @@ func throw(charged: bool) -> void:
 		shot.target = aim as Enemy
 		if charged:
 			shot.damage = 3
+			shot.size = 1.6
 			shot.ball.material_override = ball.mesh.material.duplicate()
 			shot.ball.material_override.albedo_color = charge_color
 			shot.get_node("Visual/Ball/Light").light_color = charge_color
 			shot.sparkles.color = charge_color
+		if player.surge.active():
+			player.surge.fill_sphere(shot)
 	# Don't spawn through a wall when Dac is pressed right up against it.
 	var origin: Vector3 = player.global_position + Vector3.UP * hold_offset.y
 	var ray := PhysicsRayQueryParameters3D.create(origin, hold_point(), collision_mask, [player.get_rid()])
@@ -169,13 +182,15 @@ func fly(delta: float) -> void:
 			$GrabSound.play()
 			player.start_swing()
 		return
+	if is_instance_valid(target) and target.evading:
+		target = null
 	if is_instance_valid(target) and target.is_in_group("enemies"):
 		direction = global_position.direction_to(target.center())
 	for area: Area3D in get_overlapping_areas():
-		if area is Enemy and area.is_in_group("enemies"):
-			area.hit(direction, damage)
-			freeze()
-			player.camera_arm.shake()
+		if area is Enemy and area.is_in_group("enemies") and not area.evading:
+			if area.hit_by_sphere(direction, damage):
+				freeze()
+				player.camera_arm.shake()
 			burst()
 			return
 	# Sweep to the next position so even a thin wall supplies a reflection normal.
@@ -208,6 +223,15 @@ func freeze() -> void:
 	get_tree().create_timer(hit_freeze_time, true, false, true).timeout.connect(Engine.set_time_scale.bind(1.0))
 
 
+## Whether an enemy is within `distance_limit` with no wall in between.
+func can_reach(enemy: Enemy, distance_limit: float) -> bool:
+	var origin: Vector3 = player.global_position + Vector3.UP * hold_offset.y
+	if origin.distance_to(enemy.center()) > distance_limit:
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(origin, enemy.center(), collision_mask, [player.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
 # Measure reach in 3D from throwing height, but don't require aiming up at flyers.
 func find_target(distance_limit: float, angle: float = aim_assist_angle) -> Enemy:
 	var best: Enemy = null
@@ -219,8 +243,7 @@ func find_target(distance_limit: float, angle: float = aim_assist_angle) -> Enem
 		to_enemy.y = 0.0
 		if distance > best_distance or rad_to_deg(player.facing.angle_to(to_enemy)) > angle:
 			continue
-		var ray := PhysicsRayQueryParameters3D.create(origin, enemy.center(), collision_mask, [player.get_rid()])
-		if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		if can_reach(enemy, distance_limit):
 			best = enemy
 			best_distance = distance
 	return best

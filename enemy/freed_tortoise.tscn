@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemy/freed_tortoise.gd" id="1_tortoise"]
+[ext_resource type="PackedScene" path="res://enemy/freed_tortoise.glb" id="2_model"]
+[ext_resource type="Script" path="res://enemy/tortoise_model.gd" id="3_poser"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_hit.ogg" id="4_bonk"]
+[ext_resource type="AudioStream" path="res://player/player_jump.ogg" id="5_hop"]
+
+[sub_resource type="StandardMaterial3D" id="Material_dark"]
+shading_mode = 0
+albedo_color = Color(0.09, 0.06, 0.05, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_dark"]
+material = SubResource("Material_dark")
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="Material_white"]
+shading_mode = 0
+
+[sub_resource type="SphereMesh" id="Mesh_white"]
+material = SubResource("Material_white")
+radial_segments = 16
+rings = 8
+
+[node name="FreedTortoise" type="Node3D"]
+script = ExtResource("1_tortoise")
+part_height = 3.6
+part_time = 2.2
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(-0.55, 0, 0, 0, 0.55, 0, 0, 0, -0.55, 0, 0, 0)
+script = ExtResource("3_poser")
+stride = 0.5
+
+[node name="Hole" type="Node3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0.19)
+visible = false
+
+[node name="Dark" type="MeshInstance3D" parent="Model/Hole"]
+transform = Transform3D(0.56, 0, 0, 0, 0.46, 0, 0, 0, 0.4, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_dark")
+
+[node name="Eyes" type="Node3D" parent="Model/Hole"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0.18)
+
+[node name="LeftEye" type="MeshInstance3D" parent="Model/Hole/Eyes"]
+transform = Transform3D(0.16, 0, 0, 0, 0.2, 0, 0, 0, 0.06, 0.1, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_white")
+
+[node name="LeftPupil" type="MeshInstance3D" parent="Model/Hole/Eyes"]
+transform = Transform3D(0.08, 0, 0, 0, 0.11, 0, 0, 0, 0.04, 0.1, 0, 0.025)
+cast_shadow = 0
+mesh = SubResource("Mesh_dark")
+
+[node name="RightEye" type="MeshInstance3D" parent="Model/Hole/Eyes"]
+transform = Transform3D(0.16, 0, 0, 0, 0.2, 0, 0, 0, 0.06, -0.1, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_white")
+
+[node name="RightPupil" type="MeshInstance3D" parent="Model/Hole/Eyes"]
+transform = Transform3D(0.08, 0, 0, 0, 0.11, 0, 0, 0, 0.04, -0.1, 0, 0.025)
+cast_shadow = 0
+mesh = SubResource("Mesh_dark")
+
+[node name="BonkSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("4_bonk")
+volume_db = 4.0
+pitch_scale = 0.6
+bus = &"Effects"
+
+[node name="HopSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("5_hop")
+volume_db = -6.0
+pitch_scale = 1.1
+bus = &"Effects"

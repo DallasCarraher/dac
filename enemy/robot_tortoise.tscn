@@ -1,0 +1,222 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemy/robot_tortoise.gd" id="1_tortoise"]
+[ext_resource type="PackedScene" path="res://enemy/robot_tortoise.glb" id="2_model"]
+[ext_resource type="Script" path="res://enemy/tortoise_model.gd" id="3_poser"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_hit.ogg" id="4_hit"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_burst.ogg" id="5_burst"]
+[ext_resource type="AudioStream" path="res://player/energy_throw.ogg" id="8_spin"]
+[ext_resource type="PackedScene" path="res://enemy/health_bar.tscn" id="health_bar"]
+[ext_resource type="PackedScene" path="res://enemy/freed_tortoise.tscn" id="7_freed"]
+
+[sub_resource type="CylinderShape3D" id="Shape_body"]
+radius = 0.62
+height = 0.9
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+offsets = PackedFloat32Array(0, 0.4, 0.48, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Mesh_dot"]
+material = SubResource("Material_dot")
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StandardMaterial3D" id="Material_scrap"]
+albedo_color = Color(0.27, 0.25, 0.25, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_scrap"]
+material = SubResource("Material_scrap")
+size = Vector3(0.24, 0.05, 0.18)
+
+[sub_resource type="AudioStreamRandomizer" id="Randomizer_hit"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("4_hit")
+
+[sub_resource type="AudioStreamRandomizer" id="Randomizer_burst"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("5_burst")
+
+[sub_resource type="StandardMaterial3D" id="Material_star"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_star"]
+material = SubResource("Material_star")
+radius = 0.11
+height = 0.22
+radial_segments = 4
+rings = 1
+
+[node name="RobotTortoise" type="Area3D" groups=["enemies"]]
+script = ExtResource("1_tortoise")
+freed = ExtResource("7_freed")
+loose_part = "Dome"
+landing_margin = 1.5
+sight_range = 5.5
+give_up_range = 12.0
+alert_time = 0.5
+alert_hop_height = 0.25
+chase_speed = 1.4
+edge_margin = 0.75
+health = 3
+sphere_guard = 2.5
+patrol_distance = 1.8
+patrol_speed = 0.8
+knockback_distance = 1.0
+knockback_height = 1.2
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="Model" parent="Visual" instance=ExtResource("2_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.6, 0)
+script = ExtResource("3_poser")
+stride = 0.9
+
+[node name="Burst" type="CPUParticles3D" parent="Visual"]
+cast_shadow = 0
+emitting = false
+amount = 36
+lifetime = 0.8
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_dot")
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 2.5
+initial_velocity_max = 6.0
+damping_min = 4.0
+damping_max = 6.0
+scale_amount_min = 0.8
+scale_amount_max = 1.8
+scale_amount_curve = SubResource("Curve_shrink")
+color = Color(0.6, 0.25, 1, 1)
+
+[node name="Scrap" type="CPUParticles3D" parent="Visual"]
+emitting = false
+amount = 14
+lifetime = 0.8
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_scrap")
+direction = Vector3(0, 1, 0)
+spread = 80.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 4.0
+initial_velocity_max = 7.0
+angular_velocity_min = -600.0
+angular_velocity_max = 600.0
+particle_flag_rotate_y = true
+
+[node name="Dust" type="CPUParticles3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+cast_shadow = 0
+emitting = false
+amount = 26
+lifetime = 0.6
+mesh = SubResource("Mesh_dot")
+emission_shape = 3
+emission_box_extents = Vector3(0.5, 0.02, 0.5)
+direction = Vector3(0, 1, 0)
+spread = 75.0
+gravity = Vector3(0, 0.5, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 2.0
+scale_amount_min = 0.5
+scale_amount_max = 1.1
+scale_amount_curve = SubResource("Curve_shrink")
+color = Color(0.85, 0.8, 0.72, 0.7)
+
+[node name="Stars" type="Node3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.75)
+visible = false
+
+[node name="Star1" type="MeshInstance3D" parent="Visual/Stars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_star")
+
+[node name="Star2" type="MeshInstance3D" parent="Visual/Stars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, 0.433)
+cast_shadow = 0
+mesh = SubResource("Mesh_star")
+
+[node name="Star3" type="MeshInstance3D" parent="Visual/Stars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, -0.433)
+cast_shadow = 0
+mesh = SubResource("Mesh_star")
+
+[node name="Sparks" type="CPUParticles3D" parent="Visual"]
+cast_shadow = 0
+emitting = false
+amount = 16
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Mesh_star")
+emission_shape = 1
+emission_sphere_radius = 0.6
+direction = Vector3(0, 1, 0)
+spread = 90.0
+gravity = Vector3(0, -8, 0)
+initial_velocity_min = 2.5
+initial_velocity_max = 5.0
+scale_amount_min = 0.4
+scale_amount_max = 0.8
+scale_amount_curve = SubResource("Curve_shrink")
+
+[node name="SpinSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("8_spin")
+volume_db = 4.0
+pitch_scale = 0.45
+bus = &"Effects"
+
+[node name="BounceSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("4_hit")
+volume_db = 2.0
+pitch_scale = 1.6
+bus = &"Effects"
+
+[node name="HitSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+stream = SubResource("Randomizer_hit")
+volume_db = 4.0
+max_db = 6.0
+bus = &"Effects"
+
+[node name="BurstSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+stream = SubResource("Randomizer_burst")
+volume_db = -5.0
+pitch_scale = 0.8
+bus = &"Effects"
+
+[node name="HealthBar" parent="." instance=ExtResource("health_bar")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 1, 0, 1.75, 0)

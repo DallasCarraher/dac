@@ -77,7 +77,24 @@ func _process_modification_with_delta(delta: float) -> void:
 		for bone: int in fist:
 			if skeleton.get_bone_name(bone).ends_with(side):
 				turn(skeleton, bone, fist[bone], curl)
+	pose_shuffle(skeleton)
 	pose_attack(skeleton)
+
+
+## Quick sidesteps with the hands up. Each foot stays planted while the body moves over it, then lifts and catches up.
+func pose_shuffle(skeleton: Skeleton3D) -> void:
+	var character: Character = player.character
+	var amount: float = character.shuffle_weight
+	if amount <= 0.0:
+		return
+	for side: String in ["R", "L"]:
+		var out: float = 1.0 if side == "R" else -1.0
+		var cycle: float = TAU * (character.shuffle_phase + (0.0 if side == "R" else 0.5))
+		var foot: Vector3 = Vector3(0.29 * out, 0.24, 0.0) + character.travel * character.shuffle_reach * cos(cycle)
+		foot.y += character.shuffle_lift * maxf(0.0, -sin(cycle))
+		place(skeleton, "Foot" + side, foot, amount)
+		aim(skeleton, "Hand" + side, Vector3(-0.25 * out, 0.8, -0.55).normalized(), amount)
+		place(skeleton, "Hand" + side, Vector3(0.5 * out, 0.98 + 0.04 * sin(cycle * 2.0), -0.36), amount)
 
 
 # The floating limbs have no elbows or knees to constrain their reach.
@@ -92,6 +109,13 @@ func pose_attack(skeleton: Skeleton3D) -> void:
 			place(skeleton, "HandL", Vector3(-0.5, 0.89, -0.54 + drive), weight_in)
 			place(skeleton, "FootR", Vector3(0.13, 0.28, 0.51), weight_in)
 			place(skeleton, "FootL", Vector3(-0.16, 0.22 + 0.19 * drive, -0.55), weight_in)
+		Player.Attack.UPPERCUT:
+			var drive: float = smoothstep(0.0, 0.28, t)
+			var amount: float = 1.0 - smoothstep(0.75, 1.0, t)
+			place(skeleton, "HandR", Vector3(0.45, 0.65, -0.35).lerp(Vector3(0.22, 2.15, -0.3), drive), amount, 1.0 + 0.7 * drive)
+			place(skeleton, "HandL", Vector3(-0.52, 0.72, 0.1), amount)
+			place(skeleton, "FootR", Vector3(0.17, 0.62, -0.28), amount * drive)
+			place(skeleton, "FootL", Vector3(-0.14, 0.1, 0.16), amount * drive)
 		Player.Attack.KICK:
 			var extend: float = smoothstep(0.06, 0.25, t) * (1.0 - smoothstep(0.74, 0.96, t))
 			place(skeleton, "FootR", Vector3(1.24, 0.13, -0.22), extend, 1.35, -1.4)
@@ -111,7 +135,7 @@ func pose_attack(skeleton: Skeleton3D) -> void:
 			place(skeleton, "HandR", Vector3(0.18 + side * 0.59, 1.06 + side * 0.2, -0.39 - 0.57 * reach), amount)
 			if player.character.glide_draw <= 0.0:
 				place(skeleton, "HandL", Vector3(-0.62, 0.78, -0.34 * side), amount)
-				if player.is_on_floor() and player.character.clip == &"Idle":
+				if player.is_on_floor() and player.character.clip == &"Idle" and not player.character.shuffling:
 					place(skeleton, "FootL", Vector3(-0.32, 0.24, -0.24), amount)
 					place(skeleton, "FootR", Vector3(0.31, 0.24, 0.19), amount)
 		Player.Attack.NONE:
