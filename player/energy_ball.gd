@@ -204,6 +204,11 @@ func fly(delta: float) -> void:
 	else:
 		traveled += global_position.distance_to(wall.position)
 		global_position = wall.position + wall.normal * 0.01
+		# Switches in the level, such as the Tidebell's dials, react when the ball bursts on them.
+		if wall.collider.has_method("hit"):
+			wall.collider.hit(direction, damage)
+			burst()
+			return
 		if bounces == 0:
 			burst()
 			return

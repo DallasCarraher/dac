@@ -1,0 +1,367 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://levels/level.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://checkpoint/checkpoint.tscn" id="checkpoint"]
+[ext_resource type="PackedScene" path="res://tidebell/crescent_dial.tscn" id="dial"]
+[ext_resource type="Script" path="res://tidebell/tide.gd" id="tide"]
+[ext_resource type="Script" path="res://hazard/hazard.gd" id="hazard"]
+[ext_resource type="PackedScene" path="res://tidebell/stone_disc.tscn" id="disc"]
+[ext_resource type="Script" path="res://tidebell/disc_channel.gd" id="channel"]
+
+[sub_resource type="Environment" id="Environment_sea"]
+background_mode = 1
+background_color = Color(0.03, 0.13, 0.24, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.8, 0.9, 1)
+ambient_light_energy = 0.45
+fog_enabled = true
+fog_light_color = Color(0.08, 0.28, 0.4, 1)
+fog_density = 0.008
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.1
+
+[sub_resource type="StandardMaterial3D" id="Material_ivory"]
+albedo_color = Color(0.86, 0.82, 0.7, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_ledge"]
+albedo_color = Color(0.74, 0.7, 0.6, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_jade"]
+albedo_color = Color(0.3, 0.48, 0.42, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.55, 0.53, 0.48, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_channel"]
+albedo_color = Color(0.32, 0.32, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_mouth"]
+albedo_color = Color(0.95, 0.55, 0.12, 1)
+emission_enabled = true
+emission = Color(0.95, 0.55, 0.12, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="Mesh_mouth"]
+material = SubResource("Material_mouth")
+size = Vector3(0.8, 0.8, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Material_water"]
+transparency = 1
+albedo_color = Color(0.15, 0.6, 0.62, 0.6)
+roughness = 0.1
+
+[sub_resource type="CylinderMesh" id="Mesh_water"]
+material = SubResource("Material_water")
+top_radius = 18.0
+bottom_radius = 18.0
+height = 0.1
+radial_segments = 48
+
+[sub_resource type="BoxShape3D" id="Shape_water"]
+size = Vector3(36, 8, 36)
+
+[sub_resource type="StandardMaterial3D" id="Material_bubble"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.55, 0.85, 0.95, 0.12)
+metallic_specular = 1.0
+roughness = 0.05
+
+[sub_resource type="SphereMesh" id="Mesh_bubble"]
+material = SubResource("Material_bubble")
+radius = 20.0
+height = 40.0
+radial_segments = 48
+rings = 24
+
+[sub_resource type="StandardMaterial3D" id="Material_orb"]
+albedo_color = Color(0.55, 0.3, 0.08, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.15, 1)
+emission_energy_multiplier = 0.3
+
+[sub_resource type="SphereMesh" id="Mesh_orb"]
+material = SubResource("Material_orb")
+radius = 2.5
+height = 5.0
+
+[node name="Tidebell" instance=ExtResource("base")]
+
+[node name="Environment" parent="."]
+environment = SubResource("Environment_sea")
+
+[node name="Sun" parent="."]
+light_color = Color(0.75, 0.9, 1, 1)
+light_energy = 0.6
+
+[node name="Player" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.1, 14.5)
+
+[node name="Goal" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -5)
+
+[node name="Wall" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
+use_collision = true
+radius = 20.0
+height = 17.0
+sides = 48
+material = SubResource("Material_jade")
+
+[node name="Hollow" type="CSGCylinder3D" parent="Platforms/Wall"]
+operation = 2
+radius = 18.0
+height = 18.0
+sides = 48
+
+[node name="Floor" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+radius = 18.5
+height = 1.0
+sides = 48
+material = SubResource("Material_floor")
+
+[node name="Bubble" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_bubble")
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_orb")
+
+[node name="Light" type="OmniLight3D" parent="Orb"]
+light_color = Color(1, 0.7, 0.35, 1)
+light_energy = 0.0
+omni_range = 45.0
+
+[node name="EntryLedge" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13, 15.5)
+use_collision = true
+size = Vector3(8, 2, 5)
+material = SubResource("Material_ledge")
+
+[node name="Pillar1a" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 6.5, 9.5)
+use_collision = true
+radius = 1.5
+height = 13
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar1b" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 6.5, 4)
+use_collision = true
+radius = 1.5
+height = 13
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar1c" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 6.5, -1.5)
+use_collision = true
+radius = 1.5
+height = 13
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar1d" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 6.5, -6)
+use_collision = true
+radius = 1.5
+height = 13
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar1e" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 6.5, -10.5)
+use_collision = true
+radius = 1.5
+height = 13
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="DialLedge1" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.5, -15.5)
+use_collision = true
+size = Vector3(14, 2, 5)
+material = SubResource("Material_ledge")
+
+[node name="Pillar2a" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 5.75, -12)
+use_collision = true
+radius = 1.5
+height = 11.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar2b" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 5.25, -10)
+use_collision = true
+radius = 1.5
+height = 10.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar2c" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 4.75, -6)
+use_collision = true
+radius = 1.5
+height = 9.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="DialLedge2" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 8, 0)
+use_collision = true
+size = Vector3(5, 2, 8)
+material = SubResource("Material_ledge")
+
+[node name="Pillar3a" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 3.75, 6.5)
+use_collision = true
+radius = 1.5
+height = 7.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar3b" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 3.5, 10.5)
+use_collision = true
+radius = 1.5
+height = 7
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar3c" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3.25, 13.5)
+use_collision = true
+radius = 1.5
+height = 6.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar3d" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, 15)
+use_collision = true
+radius = 1.5
+height = 6
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar3e" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 2.75, 14)
+use_collision = true
+radius = 1.5
+height = 5.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar3f" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.75, 11)
+use_collision = true
+radius = 1.5
+height = 5.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="Pillar3g" type="CSGCylinder3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 2.75, 6.5)
+use_collision = true
+radius = 1.5
+height = 5.5
+sides = 20
+material = SubResource("Material_ivory")
+
+[node name="DialLedge3" type="CSGBox3D" parent="Platforms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 4, 0)
+use_collision = true
+size = Vector3(5, 2, 8)
+material = SubResource("Material_ledge")
+
+[node name="Dials" type="Node3D" parent="."]
+
+[node name="Dial1" parent="Dials" node_paths=PackedStringArray("tide") instance=ExtResource("dial")]
+transform = Transform3D(0.980377, 0, -0.197129, 0, 1, 0, 0.197129, 0, 0.980377, 3.5, 15.3, -17.4064)
+tide = NodePath("../../Tide")
+stage = 0
+
+[node name="Dial2" parent="Dials" node_paths=PackedStringArray("tide") instance=ExtResource("dial")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 17.75, 10.8, 0)
+tide = NodePath("../../Tide")
+stage = 1
+
+[node name="Dial3" parent="Dials" node_paths=PackedStringArray("tide") instance=ExtResource("dial")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -17.75, 6.8, 0)
+tide = NodePath("../../Tide")
+stage = 2
+
+[node name="DiscChannel" type="Node3D" parent="." node_paths=PackedStringArray("dial")]
+script = ExtResource("channel")
+dial = NodePath("../Dials/Dial1")
+
+[node name="Mouth" type="MeshInstance3D" parent="DiscChannel"]
+transform = Transform3D(0.658353, 0.707107, 0.258015, -0.658353, 0.707107, -0.258015, -0.364889, 0, 0.931051, -6.5, 14.5, -16.5854)
+mesh = SubResource("Mesh_mouth")
+
+[node name="Disc1" parent="DiscChannel" instance=ExtResource("disc")]
+transform = Transform3D(0.967178, 0, 0.254098, 0, 1, 0, -0.254098, 0, 0.967178, -4.5, 14.5, -17.1284)
+start_turns = 0
+
+[node name="Disc2" parent="DiscChannel" instance=ExtResource("disc")]
+transform = Transform3D(0.989978, 0, 0.141219, 0, 1, 0, -0.141219, 0, 0.989978, -2.5, 14.5, -17.5255)
+start_turns = 2
+
+[node name="Disc3" parent="DiscChannel" instance=ExtResource("disc")]
+transform = Transform3D(0.999601, 0, 0.028248, 0, 1, 0, -0.028248, 0, 0.999601, -0.5, 14.5, -17.6931)
+start_turns = 3
+
+[node name="Segment1" type="CSGBox3D" parent="DiscChannel"]
+transform = Transform3D(0.948443, 0, 0.316948, 0, 1, 0, -0.316948, 0, 0.948443, -5.675, 14.5, -16.982)
+size = Vector3(0.850, 0.18, 0.12)
+material = SubResource("Material_channel")
+
+[node name="Segment2" type="CSGBox3D" parent="DiscChannel"]
+transform = Transform3D(0.980702, 0, 0.19551, 0, 1, 0, -0.19551, 0, 0.980702, -3.5, 14.5, -17.5564)
+size = Vector3(0.500, 0.18, 0.12)
+material = SubResource("Material_channel")
+
+[node name="Segment3" type="CSGBox3D" parent="DiscChannel"]
+transform = Transform3D(0.996483, 0, 0.083797, 0, 1, 0, -0.083797, 0, 0.996483, -1.5, 14.5, -17.8374)
+size = Vector3(0.500, 0.18, 0.12)
+material = SubResource("Material_channel")
+
+[node name="Segment4" type="CSGBox3D" parent="DiscChannel"]
+transform = Transform3D(0.998023, 0, -0.062848, 0, 1, 0, 0.062848, 0, 0.998023, 1.125, 14.5, -17.8648)
+size = Vector3(1.750, 0.18, 0.12)
+material = SubResource("Material_channel")
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="AtDial1" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, -14.5)
+
+[node name="AtDial2" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 9, 0)
+
+[node name="AtDial3" parent="Checkpoints" instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 5, 0)
+
+[node name="Tide" type="Node3D" parent="." node_paths=PackedStringArray("orb", "orb_light")]
+script = ExtResource("tide")
+orb = NodePath("../Orb")
+orb_light = NodePath("../Orb/Light")
+
+[node name="Surface" type="MeshInstance3D" parent="Tide"]
+cast_shadow = 0
+mesh = SubResource("Mesh_water")
+
+[node name="Water" type="Area3D" parent="Tide"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.2, 0)
+script = ExtResource("hazard")
+
+[node name="Collision" type="CollisionShape3D" parent="Tide/Water"]
+shape = SubResource("Shape_water")

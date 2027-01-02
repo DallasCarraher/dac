@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tidebell/stone_disc.gd" id="script"]
+[ext_resource type="AudioStream" path="res://enemy/enemy_hit.ogg" id="turn_sound"]
+
+[sub_resource type="CylinderShape3D" id="Shape_disc"]
+height = 0.3
+radius = 0.75
+
+[sub_resource type="StandardMaterial3D" id="Material_ivory"]
+albedo_color = Color(0.86, 0.82, 0.7, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_groove"]
+albedo_color = Color(0.3, 0.3, 0.29, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_disc"]
+material = SubResource("Material_ivory")
+top_radius = 0.75
+bottom_radius = 0.75
+height = 0.3
+radial_segments = 24
+
+[sub_resource type="BoxMesh" id="Mesh_groove"]
+material = SubResource("Material_groove")
+size = Vector3(1.5, 0.22, 0.06)
+
+[node name="StoneDisc" type="StaticBody3D"]
+script = ExtResource("script")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("Shape_disc")
+
+[node name="Face" type="Node3D" parent="."]
+
+[node name="Stone" type="MeshInstance3D" parent="Face"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("Mesh_disc")
+
+[node name="Groove" type="MeshInstance3D" parent="Face"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
+mesh = SubResource("Mesh_groove")
+
+[node name="TurnSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("turn_sound")
+volume_db = -6.0
+pitch_scale = 0.6
+bus = &"Effects"
