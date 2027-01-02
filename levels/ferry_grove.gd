@@ -23,8 +23,7 @@ func reef() -> void:
 		var out := Vector3.RIGHT.rotated(Vector3.UP, j*0.033)
 		var at := out*(231.0 - 1.7*maxi(0, j-11) + 2.5*sin(j*0.68))
 		var crest := at + Vector3.UP*(1.0 + 6.0*pow(cos(j*0.39), 4))
-		rock(at - Vector3.UP*3, crest, Vector3.ONE*9, Color("996452"))
-		rock(crest - Vector3.UP*0.6, crest + Vector3.UP, Vector3.ONE*6, GREENS[j%4])
+		sea_stack(at, crest, 8.5)
 		if j%2 == 0:
 			palm(crest, -out, 6.0 + 2.0*cos(j))
 		if j%6 == 0:
@@ -32,13 +31,50 @@ func reef() -> void:
 	finish()
 
 
+func sea_stack(foot: Vector3, top: Vector3, radius: float) -> void:
+	# Keep the same ribs up the face, narrowing at the tide line and flaring
+	# into broken shelves above it. Don't reseed the rest of the island.
+	var state := rng.state
+	var previous := PackedVector3Array()
+	var seed_angle := foot.z*0.81
+	var layers := [Color("443745"), Color("754a41"), Color("af6c50"), Color("835044"), Color("b37e58"), GREENS[1]]
+	var widths: Array[float] = [1.12, 0.88, 1.0, 0.84, 0.75, 0.63, 0.56]
+	var heights := [-3.0, -0.37, 0.25, top.y*0.39, top.y*0.46, top.y, top.y+0.44]
+	for k: int in heights.size():
+		var ring := PackedVector3Array()
+		for j: int in 16:
+			var angle := TAU*j/16
+			var out := Vector3.RIGHT.rotated(Vector3.UP, angle)
+			var rib := 1.0 + 0.12*sin(angle*3+seed_angle) + 0.08*cos(angle*7-seed_angle)
+			var point := foot + out*radius*widths[k]*(rib + 0.06*sin(j+k*1.6))
+			point.y = heights[k] + minf(0.64, top.y*0.12)*sin(2*angle+seed_angle+k*0.27)
+			ring.append(point)
+		if k > 0:
+			for j: int in 16:
+				var next := (j+1)%16
+				var tint: Color = layers[k-1].darkened(0.12 + 0.11*cos(j*2.2+seed_angle))
+				triangle(previous[j], ring[j], previous[next], tint)
+				triangle(previous[next], ring[j], ring[next], tint.lightened(0.035))
+				if k == 6:
+					triangle(ring[j], top + Vector3.UP*0.5, ring[next], GREENS[2])
+				elif k == 4 and j%3 == 0:
+					rosette(ring[j]-Vector3.UP*0.18, 0.7+0.36*cos(j), false)
+				elif k == 1 and j%2 == 0:
+					rock(ring[j]-Vector3.UP*1.8, ring[j]+Vector3.UP*rng.randf_range(0.25,1.6), Vector3.ONE*radius*0.34, Color("634646"))
+		previous = ring
+	rng.state = state
+
+
 func cove(corner: Vector3) -> void:
 	# Fold the cliff around the back of spawn, leaving the middle open to the boats.
 	for j: int in range(-4, 2):
-		var foot := corner + Vector3(2.6*j - 1.6, 0, 2.7 - 0.38*j*j)
+		var foot := corner + Vector3(2.4*j - 3.3, 0, 2.7 - 0.38*j*j)
 		var top := foot + Vector3.UP*(6.4 - j + 1.6*cos(j*2.2))
-		rock(foot - Vector3.UP*3, top, Vector3.ONE*3.8, Color("a87354"))
-		rock(top - Vector3.UP, top + Vector3.UP*0.5, Vector3.ONE*3.0, GREENS[j%4])
+		sea_stack(foot, top, 3.8)
+		var core := CylinderShape3D.new()
+		core.radius = 3.8
+		core.height = top.y + 3.0
+		get_parent().solid(get_parent(), core, foot + Vector3.UP*(core.height/2 - 3.0))
 		palm(top, Vector3.RIGHT, 5.0 + cos(j))
 		rosette(foot + Vector3.FORWARD*3.6, 1.4, true)
 	# Low, broken basalt clusters run out into the surf on either side of the sand.

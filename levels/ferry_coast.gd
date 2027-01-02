@@ -115,7 +115,9 @@ func _ready() -> void:
 			# The beach replaces the outer shoulder up to the foot of the first step.
 			if (j < 3 or not gap) and not (i <= 2 and j >= 5):
 				var trail := j >= 3 and j <= 5 and not cave
-				quad(previous[j], previous[j+1], edge[j+1] + low, edge[j] + low, colors[j], j >= 2 and j <= 5, j-3 if trail else -1, i)
+				# Swimmers can reach the outside of the raised banks by the first bridge.
+				var solid_face := j >= 2 and (j <= 5 or i <= 7)
+				quad(previous[j], previous[j+1], edge[j+1] + low, edge[j] + low, colors[j], solid_face, j-3 if trail else -1, i)
 			if i in STEPS:
 				quad(edge[j]+low, edge[j+1]+low, edge[j+1], edge[j], rock, j >= 3 and j <= 5)
 			if j >= 3 and j <= 5 and (BRIDGES.has(i) or BRIDGES.has(i-2) or i in SHOALS or i-3 in SHOALS):
@@ -186,6 +188,11 @@ func beach(rear: PackedVector3Array) -> void:
 				next = next.lerp(foot, smoothstep(0.55, 1.0, t))
 			quad(a, inner, next, d, TURF[0], true, 1)
 			quad(inner, b, c, next, TURF[0], true, 1)
+			# Continue below foot depth so a returning swimmer meets a slope, not a lip.
+			var seabed := b + (b-inner).slide(Vector3.UP).normalized()*3.0 + Vector3.DOWN*1.5
+			var next_bed := c + (c-next).slide(Vector3.UP).normalized()*3.0 + Vector3.DOWN*1.5
+			quad(b, seabed, next_bed, c, TURF[0], true, 1)
+			quad(seabed, seabed + Vector3.DOWN*5, next_bed + Vector3.DOWN*5, next_bed, TURF[0], true, 1)
 			inner = next
 			a = d
 			b = c
@@ -218,7 +225,7 @@ func profile(i: int) -> PackedVector3Array:
 		bank = rim + right * (3.0 + sin(i*2.3)) + Vector3.DOWN * (rim.y + 1.35)
 	return [top - right * minf(65, cliff.length()), top, top + Vector3.DOWN * 1.2, cliff,
 		p - right * (1.9 + sin(i) * 0.32), p + right * (1.95 + cos(i) * 0.27), rim,
-		ledge, bank, Vector3(rim.x, -4, rim.z)]
+		ledge, bank, Vector3(rim.x, -7 if i < 10 else -4, rim.z)]
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, collision: bool, lane: int = -1, row: int = 0) -> void:

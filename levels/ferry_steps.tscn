@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://levels/ferry_steps.gd" id="level"]
 [ext_resource type="Script" path="res://levels/ferry_coast.gd" id="coast"]
 [ext_resource type="Script" path="res://levels/ferry_horizon.gd" id="horizon"]
+[ext_resource type="Script" path="res://levels/reef_fish.gd" id="fish"]
+[ext_resource type="PackedScene" path="res://levels/reef_fish.glb" id="predator"]
+[ext_resource type="AudioStream" path="res://levels/reef_growl.ogg" id="growl"]
+[ext_resource type="AudioStream" path="res://levels/splash.ogg" id="splash"]
+[ext_resource type="AudioStream" path="res://levels/swim_stroke.ogg" id="stroke"]
 
 [sub_resource type="Environment" id="day"]
 background_mode = 2
@@ -15,8 +20,46 @@ ssao_radius = 1.35
 ssao_intensity = 1.65
 ssao_light_affect = 0.24
 
+[sub_resource type="Environment" id="deep"]
+background_mode = 1
+background_color = Color(0.018, 0.31, 0.42, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.54, 0.89, 1, 1)
+ambient_light_energy = 0.85
+fog_enabled = true
+fog_light_color = Color(0.016, 0.38, 0.5, 1)
+fog_density = 0.088
+fog_sun_scatter = 0.15
+
 [sub_resource type="BoxShape3D" id="sea"]
 size = Vector3(600, 10, 600)
+
+[sub_resource type="StandardMaterial3D" id="foam"]
+shading_mode = 0
+albedo_color = Color(0.78, 0.97, 1, 1)
+
+[sub_resource type="SphereMesh" id="drop"]
+material = SubResource("foam")
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Shader" id="air"]
+code = "shader_type spatial;
+render_mode unshaded;
+void fragment() {
+	float rim = pow(1.0 - max(0.0, dot(NORMAL, VIEW)), 1.4);
+	float glint = 1.0 - smoothstep(0.08, 0.36, length(NORMAL.xy - vec2(-0.32, 0.49)));
+	ALBEDO = vec3(0.68, 0.96, 1.0) + glint;
+	ALPHA = smoothstep(0.35, 1.6, length(VERTEX)) * min(1.0, 0.065 + rim + glint);
+}"
+
+[sub_resource type="ShaderMaterial" id="bubble_paint"]
+shader = SubResource("air")
+
+[sub_resource type="SphereMesh" id="bubble"]
+material = SubResource("bubble_paint")
+radial_segments = 14
+rings = 7
 
 [node name="FerrySteps" instance=ExtResource("base")]
 script = ExtResource("level")
@@ -36,7 +79,7 @@ directional_shadow_max_distance = 84.0
 script = ExtResource("coast")
 
 [node name="Pit" parent="Hazards" index="0"]
-position = Vector3(0, -5.8, 0)
+position = Vector3(0, -11, 0)
 
 [node name="Collision" parent="Hazards/Pit" index="0"]
 shape = SubResource("sea")
@@ -46,25 +89,61 @@ position = Vector3(185, 0.1, 0)
 
 [node name="Horizon" type="Node3D" parent="."]
 script = ExtResource("horizon")
+underwater = SubResource("deep")
+
+[node name="Bubbles" type="CPUParticles3D" parent="Horizon"]
+mesh = SubResource("bubble")
+cast_shadow = 0
+emitting = false
+amount = 24
+lifetime = 1.2
+direction = Vector3(0, 1, 0)
+spread = 27.0
+gravity = Vector3(0, 1.2, 0)
+initial_velocity_min = 0.45
+initial_velocity_max = 1.35
+scale_amount_min = 0.025
+scale_amount_max = 0.085
+
+[node name="ReefFish" type="Node3D" parent="."]
+visible = false
+script = ExtResource("fish")
+
+[node name="Model" parent="ReefFish" instance=ExtResource("predator")]
+
+[node name="Growl" type="AudioStreamPlayer" parent="ReefFish"]
+stream = ExtResource("growl")
+bus = &"Effects"
+volume_db = -9.0
+
+[node name="Splash" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("splash")
+bus = &"Effects"
+volume_db = -9.0
+
+[node name="Stroke" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("stroke")
+bus = &"Effects"
+volume_db = -15.0
+max_polyphony = 2
+
+[node name="Spray" type="CPUParticles3D" parent="."]
+mesh = SubResource("drop")
+emitting = false
+one_shot = true
+explosiveness = 0.9
+lifetime = 0.48
+spread = 60.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 1.7
+initial_velocity_max = 3.6
+scale_amount_min = 0.035
+scale_amount_max = 0.115
+cast_shadow = 0
 
 [node name="Message" parent="HUD" index="2"]
 offset_top = 110.0
 theme_override_font_sizes/font_size = 42
 theme_override_constants/outline_size = 12
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.23, 1)
-
-[node name="Hint" type="Label" parent="HUD"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = -480.0
-offset_right = 480.0
-offset_top = -82.0
-offset_bottom = -38.0
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 25
-theme_override_constants/outline_size = 8
 theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.23, 1)

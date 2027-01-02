@@ -1,13 +1,10 @@
 extends Area3D
-## Unlocks an ability for good, then shows how to use it. It is gone once the player has the ability.
-## Each ability has its own scene that inherits this one and adds the shape and the instructions.
+## Unlocks an ability for good. Each inherited scene supplies its own shape.
 
 ## Name the ability is saved under. The player's script checks for the same name.
 @export var ability: String
 ## Degrees it turns per second.
 @export var spin_speed: float = 90.0
-## How long the instructions stay on screen, in seconds.
-@export var hint_time: float = 6.0
 
 
 func _ready() -> void:
@@ -27,6 +24,5 @@ func _on_body_entered(body: Node3D) -> void:
 		set_deferred("monitoring", false)
 		$Visual.hide()
 		$UnlockSound.play()
-		$HUD.show()
-		await get_tree().create_timer(hint_time, false).timeout
+		await $UnlockSound.finished
 		queue_free()

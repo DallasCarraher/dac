@@ -19,7 +19,3 @@ ability = "swing"
 [node name="Ring" type="MeshInstance3D" parent="Visual"]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
 mesh = SubResource("Mesh_ring")
-
-[node name="Hint" parent="HUD"]
-text = "You can swing from rings!
-Throw energy at a ring, then jump to let go"

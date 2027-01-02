@@ -3,10 +3,12 @@ extends "res://levels/level.gd"
 const Coast := preload("res://levels/ferry_coast.gd")
 @export var bridge_rise_time: float = 0.65
 @onready var coast: Coast = $Platforms
-@onready var hint: Label = $HUD/Hint
+@onready var fish: ReefFish = $ReefFish
 var targets: Dictionary[int, Array] = {}
 var nearest := 0
 var checkpoint := 0
+var hand_spray: Dictionary[String, CPUParticles3D] = {}
+var ripple_age := 1.0
 
 
 func _ready() -> void:
@@ -47,9 +49,43 @@ func _ready() -> void:
 	super()
 	player.camera_arm.rotation_degrees.x = -15.0
 	player.respawned.connect(reset_view)
+	player.character.splash.connect(splash)
+	for side: String in ["L", "R"]:
+		var drops: CPUParticles3D = $Spray.duplicate()
+		drops.name = "HandSpray" + side
+		drops.amount = 13
+		drops.lifetime = 0.35
+		drops.initial_velocity_max = 3.1
+		drops.scale_amount_max = 0.078
+		add_child(drops)
+		hand_spray[side] = drops
 	goal.position = coast.path[Coast.FINISH]
 	goal.basis = coast.heading(Coast.FINISH)
 	goal.get_node("Mesh").hide()
+
+
+func splash(at: Vector3, entering: bool) -> void:
+	var palms := player.character.arms.palms
+	if not entering and player.swimming and not palms.is_empty():
+		# Leave the ripples at the catch, independent of subsequent turns and kicks.
+		ripple_age = 0.0
+		$Horizon.waves.set_shader_parameter("catch_points", Vector4(palms.L.x, palms.L.z, palms.R.x, palms.R.z))
+		for side: String in hand_spray:
+			var drops := hand_spray[side]
+			var outward := player.character.basis.x if side == "R" else -player.character.basis.x
+			drops.global_position = Vector3(palms[side].x, player.water_level + 0.12, palms[side].z)
+			drops.direction = Vector3.UP + outward * 0.55 - player.facing * 0.35
+			drops.restart()
+	else:
+		var spray: CPUParticles3D = $Spray
+		spray.global_position = Vector3(at.x, player.water_level + 0.08, at.z)
+		spray.amount = 46 if entering else 15
+		spray.direction = Vector3.UP if entering else Vector3.UP - player.facing * 0.45
+		spray.initial_velocity_max = 5.2 if entering else 3.6
+		spray.restart()
+	var sound: AudioStreamPlayer = $Splash if entering else $Stroke
+	sound.pitch_scale = randf_range(0.89, 1.12)
+	sound.play()
 
 
 func reach_pad(body: Node3D, i: int, pad: Area3D) -> void:
@@ -69,6 +105,7 @@ func reach_pad(body: Node3D, i: int, pad: Area3D) -> void:
 
 
 func reset_view() -> void:
+	fish.retreat(player)
 	nearest = checkpoint
 	player.camera_arm.rotation.y = coast.heading(checkpoint).get_euler().y
 	player.camera_arm.rotation_degrees.x = -15.0
@@ -109,17 +146,34 @@ func training(i: int, count: int) -> void:
 			face.rotation.x = PI/2
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if finished:
-		hint.hide()
 		return
 	var pos := player.position
 	for i: int in range(maxi(0, nearest-2), mini(nearest+3, Coast.FINISH+1)):
 		if pos.distance_squared_to(coast.path[i]) < pos.distance_squared_to(coast.path[nearest]):
 			nearest = i
-	if pos.y < coast.path[nearest].y - 4.0:
+	# Only the starting lagoon is swimmable. Keep the original fall limits uphill.
+	var lagoon := nearest <= 5 or fish.visible or player.swimming
+	player.water_level = $Horizon.SEA_LEVEL if lagoon else -INF
+	if not player.swimming and (pos.y < coast.path[nearest].y - 4.0 or (not lagoon and pos.y < -0.8)):
 		player.respawn()
 		return
+	if player.swimming or fish.visible:
+		fish.follow(player, delta)
+	var moving := Vector2(player.velocity.x, player.velocity.z) / player.swim_speed
+	var at_surface := (player.swimming or player.wading > 0.0) and player.visible and player.submerged < 0.4
+	var swimmer := Vector4(pos.x, pos.z, moving.x, moving.y) if at_surface else Vector4(10000, 10000, 0, 0)
+	$Horizon.waves.set_shader_parameter("swimmer", swimmer)
+	var palms := player.character.arms.palms
+	var contact := at_surface and player.swimming and not palms.is_empty()
+	$Horizon.waves.set_shader_parameter("palm_contact", 1.0 - smoothstep(0.0, 0.4, player.submerged) if contact else 0.0)
+	if contact:
+		$Horizon.waves.set_shader_parameter("palms", Vector4(palms.L.x, palms.L.z, palms.R.x, palms.R.z))
+	if ripple_age < 1.0:
+		ripple_age = minf(1.0, ripple_age + delta / 0.65)
+		$Horizon.waves.set_shader_parameter("ripple_age", ripple_age)
+	$Horizon.dive_view(player)
 	for i: int in targets.keys():
 		# Earlier targets may already have been freed while the player lines up a shot.
 		if targets[i].any(func(enemy: Variant) -> bool: return is_instance_valid(enemy) and enemy.is_in_group("enemies")):
@@ -127,42 +181,6 @@ func _physics_process(_delta: float) -> void:
 		targets.erase(i)
 		var rise := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		rise.tween_property(coast.bridges[i], "position:y", coast.path[i].y, bridge_rise_time)
-	hint.text = lesson()
-
-
-func lesson() -> String:
-	var touch: bool = $HUD/TouchControls.visible
-	for i: int in targets:
-		if nearest >= i-1 and nearest <= i+1:
-			if touch and player.marked_enemy:
-				return "Tap Throw to hit the dummies and raise the bridge"
-			return "Click  /  B   •   Shoot the dummies to raise the bridge" if player.marked_enemy else "Move closer and face the dummies"
-	if nearest == 0:
-		if touch and collected < total:
-			return "Drag the left stick to collect gold Whorls"
-		return "WASD  /  Left stick   •   Collect the gold Whorls" if collected < total else "Follow the trail to the beacon"
-	if nearest == 1:
-		if touch:
-			return "Hold Jump to get up the ledge"
-		return "Hold Space  /  A   •   Jump up the ledge"
-	if nearest in [6, 7]:
-		if touch:
-			return "Swipe on the right to turn the camera"
-		return "Mouse  /  Right stick   •   Turn with the trail"
-	if nearest in [8, 9]:
-		return "Jump over the spikes   •   Aim for the Whorl" if $Collectibles.has_node("Trail9") else "Jump over the spikes"
-	for start: int in Coast.FORKS:
-		if nearest in [start-1, start]:
-			return "%s   •   Cave ahead or bonus rocks to the right" % Coast.FORKS[start]
-	if nearest in [39, 40]:
-		return "Jump from the edge   •   Land on the grass"
-	if nearest in [49, 50]:
-		return "Leap over the hot vents"
-	if nearest >= Coast.FINISH-2:
-		return "Through the gold ring!"
-	if nearest % Coast.LENGTH < 2:
-		return Coast.SECTIONS[nearest / Coast.LENGTH]
-	return ""
 
 
 func _on_goal_reached() -> void:

@@ -11,6 +11,18 @@ signal punch_connected(contact: Vector3)
 
 ## Run speed in meters per second.
 @export var speed: float = 7.2
+@export var swim_speed: float = 4.6
+@export var fast_swim_speed: float = 7.6
+@export var swim_acceleration: float = 17.0
+## Extra braking when reversing a stroke.
+@export var swim_turn_braking: float = 16.0
+## Height of the feet above the water at the top of a hop.
+@export var swim_jump_height: float = 0.85
+## Depth of the feet when floating at the surface.
+@export var swim_depth: float = 1.04
+## Metres below the floating pose while holding Spin.
+@export_range(1.0, 3.8) var dive_depth: float = 3.25
+@export var dive_speed: float = 3.6
 ## How fast the player gains speed or turns on the ground, in meters per second squared.
 @export var ground_acceleration: float = 60.0
 ## Extra braking when steering against the current run, strongest on a full reversal.
@@ -150,6 +162,15 @@ var carried: Vector2 = Vector2.ZERO
 # Level direction the player last moved in. The energy ball flies this way.
 var facing: Vector3 = Vector3.FORWARD
 var immunity_left: float = 0.0
+var water_level: float = -INF
+var wading: float:
+	get:
+		return clampf((water_level - global_position.y) / swim_depth, 0.0, 1.0) if is_on_floor() else 0.0
+var swimming := false
+var submerged: float:
+	get:
+		return maxf(0.0, water_level - swim_depth - global_position.y) if swimming else 0.0
+var water_jump := false
 
 @onready var camera_arm: Node3D = $CameraArm
 @onready var health: int = max_health
@@ -162,7 +183,7 @@ var immunity_left: float = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if character.celebrating or energy_ball.ring or attack in MELEE:
+	if swimming or water_jump or character.celebrating or energy_ball.ring or attack in MELEE:
 		return
 	if event.is_action_pressed("attack"):
 		queued_throw = true
@@ -271,6 +292,38 @@ func _physics_process(delta: float) -> void:
 		swing(delta)
 		return
 
+	# The beach continues underwater. Switch to strokes only when the feet lose
+	# their footing, and let the normal slide carry us back up the slope.
+	var surface := water_level - swim_depth
+	var afloat := global_position.y <= surface + 0.001 and (swimming or velocity.y <= 0.0)
+	if afloat or is_on_floor():
+		water_jump = false
+	if afloat and not swimming:
+		global_position.y = surface
+		cancel_attacks()
+		gliding = false
+		carried = Vector2.ZERO
+		jumps_chained = 0
+		flung = false
+	swimming = afloat
+	var pace := lerpf(speed, swim_speed, smoothstep(0.0, 0.95, wading))
+	if swimming or water_jump:
+		pace = fast_swim_speed if Input.is_action_pressed("attack") else swim_speed
+	if swimming:
+		velocity.y = 0.0
+		if submerged > 0.05 or not Input.is_action_just_pressed("jump"):
+			var paddle := move_input()
+			var direction := Vector3(paddle.x, 0, paddle.y)
+			if not direction.is_zero_approx():
+				facing = direction.normalized()
+			var braking := swim_turn_braking * maxf(0.0, -velocity.normalized().dot(direction))
+			velocity = velocity.move_toward(direction * pace, (swim_acceleration + braking) * delta)
+			var diving := Input.is_action_pressed("spin") and not Input.is_action_pressed("jump")
+			var target := surface - dive_depth if diving else surface
+			velocity.y = clampf((target - global_position.y) / delta, -dive_speed, dive_speed)
+			move_and_slide()
+			return
+
 	if is_on_floor():
 		flung = false
 		spin_hang_used = false
@@ -280,7 +333,7 @@ func _physics_process(delta: float) -> void:
 			jumps_chained = 0
 	else:
 		coyote_left -= delta
-		var cut_jump: bool = velocity.y > 0.0 and not flung and attack != Attack.UPPERCUT and not Input.is_action_pressed("jump")
+		var cut_jump: bool = velocity.y > 0.0 and not flung and not water_jump and attack != Attack.UPPERCUT and not Input.is_action_pressed("jump")
 		velocity.y -= (jump_release_gravity if cut_jump else fall_gravity) * delta
 		# Keep the normal jump height. Catch the fall, never lift him or stack stalls.
 		if attack == Attack.KICK and spin_hang_left > 0.0 and velocity.y < 0.0:
@@ -300,7 +353,7 @@ func _physics_process(delta: float) -> void:
 	var punching: bool = attack == Attack.PUNCH
 	var uppercut_ready: bool = (punching and phase >= uppercut_from) or (attack == Attack.NONE and uppercut_left > 0.0)
 	# A jump pressed too early in the punch waits in the buffer, so just missing the moment still works.
-	if (jump_pressed or jump_buffer_left > 0.0) and (is_on_floor() or coyote_left > 0.0) and (uppercut_ready or not punching):
+	if (jump_pressed or jump_buffer_left > 0.0) and (swimming or is_on_floor() or coyote_left > 0.0) and (uppercut_ready or not punching):
 		# Use up both grace periods, so one press can't jump twice and a second can't jump in mid-air.
 		coyote_left = 0.0
 		jump_buffer_left = 0.0
@@ -329,7 +382,7 @@ func _physics_process(delta: float) -> void:
 		rate += turn_braking * maxf(0.0, -run.normalized().dot(input))
 	else:
 		rate = air_deceleration if input.is_zero_approx() else air_acceleration
-	run = run.move_toward(input * (lock_speed if locking and is_on_floor() else speed) + carried, rate * delta)
+	run = run.move_toward(input * (lock_speed if locking and is_on_floor() else pace) + carried, rate * delta)
 	if attack == Attack.UPPERCUT and velocity.y > 0.0:
 		run = uppercut_run()
 	velocity.x = run.x
@@ -369,6 +422,7 @@ func _physics_process(delta: float) -> void:
 		# Godot adds the platform's velocity on leaving. Steer around it, or air deceleration would brake it away.
 		carried = Vector2(platform.x, platform.z)
 	if was_airborne and is_on_floor():
+		water_jump = false
 		carried = Vector2.ZERO
 		# On a platform, velocity is relative to it, so without this he would slide on after landing.
 		velocity.x -= get_platform_velocity().x
@@ -392,7 +446,7 @@ func update_lock(delta: float) -> void:
 	var flick: bool = absf(stick) > 0.7 and not flicked
 	flicked = absf(stick) > (0.3 if flicked else 0.7)
 	var held: bool = locking
-	locking = Input.is_action_pressed("lock_on") and energy_ball.state != EnergyBall.State.HOOKED and not character.celebrating
+	locking = Input.is_action_pressed("lock_on") and not swimming and energy_ball.state != EnergyBall.State.HOOKED and not character.celebrating
 	if not locking:
 		locked_enemy = null
 		relock_left = 0.0
@@ -444,12 +498,15 @@ func jump() -> void:
 	if jumps_chained == 2 and Vector2(velocity.x, velocity.z).length() < third_jump_min_speed:
 		jumps_chained = 0
 	var heights: Array[float] = [jump_height, second_jump_height, third_jump_height]
+	water_jump = swimming
+	swimming = false
+	var height := swim_depth + swim_jump_height if water_jump else heights[jumps_chained]
 	# The launch speed that gravity cancels out exactly at the wanted height.
-	velocity.y = sqrt(2.0 * gravity * heights[jumps_chained])
+	velocity.y = sqrt(2.0 * gravity * height)
 	$JumpSound.pitch_scale = 1.0 + jump_chain_pitch * jumps_chained
 	$JumpSound.play()
 	jumped.emit(jumps_chained + 1)
-	jumps_chained = (jumps_chained + 1) % heights.size()
+	jumps_chained = 0 if water_jump else (jumps_chained + 1) % heights.size()
 	# Only drains on the ground, so it measures the time since landing.
 	jump_chain_left = jump_chain_time
 
@@ -553,6 +610,8 @@ func take_hit() -> void:
 
 
 func respawn() -> void:
+	swimming = false
+	water_jump = false
 	health = max_health
 	immunity_left = hurt_grace
 	health_changed.emit()

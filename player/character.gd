@@ -2,10 +2,19 @@ class_name Character
 extends Node3D
 ## The player's visible body. It picks an animation from what the player is doing and never affects movement.
 
+signal splash(at: Vector3, entering: bool)
+
 ## How far the player runs during one loop of the run, which is two steps, in meters. Lower means quicker feet.
 @export var stride_length: float = 3.2
 ## The same for the walk, in meters.
 @export var walk_stride_length: float = 1.6
+## Breaststroke cycles per second at normal and fast swim speeds.
+@export var stroke_rate: float = 1.0
+@export var fast_stroke_rate: float = 1.35
+@export var swim_turn_degrees: float = 540.0
+@export var swim_lag: float = 0.18
+## Forward lean at full speed, in degrees from upright.
+@export_range(0.0, 90.0) var swim_lean: float = 69.0
 ## Below this share of full speed he walks instead of running, from 0 to 1.
 @export var walk_below: float = 0.5
 ## How far one full cycle of sidesteps carries him while locked on, in meters. Lower means quicker feet.
@@ -86,6 +95,13 @@ var was_on_floor: bool = true
 # Set by the results screen when a level is complete.
 var celebrating: bool = false
 var cheer_time: float = 0.0
+var stroke := 0.0
+var swim_effort := 0.0
+var swim_weight := 0.0
+var was_swimming := false
+var dive_pitch := 0.0
+var below_surface := false
+var wade_distance := 0.0
 # Sits in the palm of the right hand. The energy tether starts here.
 var right_hand: Node3D
 var arms: ArmPoser
@@ -189,13 +205,13 @@ func build_tree() -> void:
 func _physics_process(delta: float) -> void:
 	var blend: float = 1.0 - exp(-delta / pose_lag)
 	var facing_angle: float = atan2(-player.facing.x, -player.facing.z)
-	var turn_step := deg_to_rad(turn_degrees_per_second) * delta
+	var turn_step := deg_to_rad(swim_turn_degrees if player.swimming else turn_degrees_per_second) * delta
 	var yaw := angle_difference(rotation.y, facing_angle) * (1.0 - exp(-delta / turn_lag))
 	rotation.y += clampf(yaw, -turn_step, turn_step)
 	var swinging: bool = player.energy_ball.state == EnergyBall.State.HOOKED
 	var throwing: bool = player.attack == Player.Attack.THROW or player.charge > 0.2
 	var melee: bool = player.attack in Player.MELEE
-	if throwing or melee:
+	if throwing or melee or player.swimming:
 		flip_left = 0.0
 		roll_left = 0.0
 	# Tilt around the point the tether pulls on, so the body stays in line with it.
@@ -232,7 +248,34 @@ func _physics_process(delta: float) -> void:
 	if player.locking and ground.length() > 0.3:
 		travel = ground.normalized().rotated(Vector3.UP, -facing_angle)
 	shuffling = false
-	if player.attack == Player.Attack.UPPERCUT:
+	var depth := 1.0 if player.swimming else player.wading
+	swim_weight = move_toward(swim_weight, depth, delta / swim_lag)
+	var vertical := player.velocity.y / player.dive_speed if player.swimming else 0.0
+	dive_pitch = lerpf(dive_pitch, vertical, 1.0 - exp(-delta * 1.6 / swim_lag))
+	if player.swimming and (not was_swimming or (below_surface and player.submerged < 0.2)):
+		splash.emit(global_position, true)
+	below_surface = player.submerged >= 0.2
+	was_swimming = player.swimming
+	if depth > 0.0:
+		var pace := Vector2(player.velocity.x, player.velocity.z).length()
+		var effort := smoothstep(0.0, player.swim_speed, maxf(pace, -vertical * player.swim_speed))
+		swim_effort = lerpf(swim_effort, effort, 1.0 - exp(-delta / swim_lag))
+		var previous := stroke
+		var boost := smoothstep(player.swim_speed, player.fast_swim_speed, pace)
+		var cadence := lerpf(stroke_rate, fast_stroke_rate, boost)
+		stroke = fmod(stroke + lerpf(0.38, cadence, swim_effort) * delta, 1.0)
+		if player.swimming:
+			wade_distance = 0.0
+			if player.visible and not below_surface and pace > 1.0 and previous < 0.29 and stroke >= 0.29:
+				splash.emit(to_global(Vector3(0, 0, -0.55)), false)
+		else:
+			wade_distance += pace * delta
+			if wade_distance >= stride_length * 0.5:
+				wade_distance -= stride_length * 0.5
+				splash.emit(global_position, false)
+	if player.swimming:
+		play(&"Idle")
+	elif player.attack == Player.Attack.UPPERCUT:
 		play(&"JumpRise")
 	elif melee:
 		play(&"Idle")
@@ -256,14 +299,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		play(&"JumpRise" if player.velocity.y > 0.0 else &"Fall")
 	shuffle_weight = move_toward(shuffle_weight, 1.0 if shuffling else 0.0, delta / 0.1)
-	if melee or swinging or flipping or roll_left > 0.0 or celebrating:
+	if player.swimming or melee or swinging or flipping or roll_left > 0.0 or celebrating:
 		# These actions need both hands immediately.
 		glide_draw = 0.0
 		sail.hide()
 	elif clip == &"Glide" or glide_draw > 0.0:
 		pose_glider(delta, throwing)
 	tree.set(&"parameters/speed/scale", speed)
-	var running: bool = melee or (clip == &"Run" and not throwing and glide_draw <= 0.0)
+	var running: bool = melee or (clip == &"Run" and swim_weight < 0.15 and not throwing and glide_draw <= 0.0)
 	if fists.visible != running:
 		fists.visible = running
 		for hand in hands:
@@ -306,6 +349,13 @@ func _physics_process(delta: float) -> void:
 		# Coil down, then unwind once around the raised fist.
 		turn = Basis(Vector3.UP, TAU * smoothstep(0.05, 0.75, t))
 		stretch += 0.2 * sin(PI * minf(t / 0.6, 1.0))
+	elif swim_weight > 0.0 and not throwing and not melee:
+		var lean := swim_effort * smoothstep(0.34, 1.0, swim_weight)
+		# Breathe on the pull, then lower the chest into the glide.
+		var breath := smoothstep(0.04, 0.39, stroke) * (1.0 - smoothstep(0.39, 0.72, stroke))
+		var pitch := (-deg_to_rad(swim_lean) - 0.10 + 0.31 * breath + 0.65 * dive_pitch) * lean
+		turn = Basis(Vector3.RIGHT, pitch)
+		lift = (0.16 + 0.105 * breath) * lean + 0.035 * sin(TAU * stroke) * swim_weight
 	elif player.attack == Player.Attack.PUNCH:
 		var drive: float = smoothstep(0.16, 0.34, t) * (1.0 - smoothstep(0.56, 1.0, t))
 		var coil: float = sin(PI * minf(t / 0.3, 1.0))
@@ -434,6 +484,8 @@ func show_only_shadow(only_shadow: bool) -> void:
 
 
 func _on_player_jumped(chain: int) -> void:
+	if player.water_jump:
+		splash.emit(global_position, true)
 	bounce = 1.0
 	flip_left = flip_delay + flip_time if chain == 3 and flip_time > 0.0 else 0.0
 	play(&"JumpRise", true)

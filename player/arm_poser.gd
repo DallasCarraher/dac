@@ -22,6 +22,7 @@ var weight: Dictionary[String, float] = {"R": 0.0, "L": 0.0}
 var grip: Dictionary[String, Vector3] = {}
 var grip_weight: Dictionary[String, float] = {"R": 0.0, "L": 0.0}
 var player: Player
+var palms: Dictionary[String, Vector3] = {}
 
 
 ## Copies the closed hands out of a clip that has them, at `time` seconds.
@@ -77,8 +78,41 @@ func _process_modification_with_delta(delta: float) -> void:
 		for bone: int in fist:
 			if skeleton.get_bone_name(bone).ends_with(side):
 				turn(skeleton, bone, fist[bone], curl)
-	pose_shuffle(skeleton)
-	pose_attack(skeleton)
+	var depth := player.character.swim_weight
+	var blend := smoothstep(0.12, 0.65, depth)
+	if blend > 0.0 and player.attack == Player.Attack.NONE:
+		# The feet find the sand first. Keep the hands out for balance until knee depth.
+		var afloat := smoothstep(0.64, 1.0, depth)
+		var effort := player.character.swim_effort * afloat
+		var surface := 1.0 - smoothstep(0.0, 0.8, player.submerged)
+		var to_model := player.character.model.transform.affine_inverse()
+		var head := skeleton.find_bone("Head")
+		var look := Quaternion(Vector3.RIGHT, -player.character.model.rotation.x * lerpf(0.32, 0.83, surface) * blend)
+		skeleton.set_bone_pose_rotation(head, look * skeleton.get_bone_pose_rotation(head))
+		# Both hands sweep out and back, fold in, then shoot forward as the feet kick.
+		var phase := player.character.stroke
+		var sweep := smoothstep(0.0, 0.28, phase) - smoothstep(0.28, 0.53, phase)
+		var pull := smoothstep(0.06, 0.42, phase) - smoothstep(0.47, 0.76, phase)
+		var tuck := smoothstep(0.24, 0.53, phase) - smoothstep(0.53, 0.76, phase)
+		var spread := smoothstep(0.43, 0.65, phase) - smoothstep(0.65, 0.87, phase)
+		for side: String in BONES:
+			var sign_x := 1.0 if side == "R" else -1.0
+			var t := TAU * phase + (PI if side == "L" else 0.0)
+			var scull := Vector3(sign_x * (0.74 + 0.11 * sin(t)), 1.0 + 0.08 * sin(t), -0.16 - 0.25 * cos(t))
+			# Skim the water even as the chest lifts. Underwater, follow the dive angle instead.
+			var width := sign_x * (0.22 + 0.74 * sweep)
+			var reach := Vector3(width, 2.05 - 0.96 * pull, -0.32 - 0.19 * pull + 0.19 * sweep)
+			var skim := Vector3(width, player.swim_depth + 0.06 + 0.11 * sweep - 0.21 * pull, -1.14 + 0.89 * pull)
+			reach = reach.lerp(to_model * skim, surface)
+			place(skeleton, "Hand" + side, scull.lerp(reach, effort), blend, 1.0, sign_x * sweep * effort)
+			var wrist := skeleton.get_bone_global_pose(skeleton.find_bone("Hand" + side))
+			palms[side] = skeleton.to_global(wrist * PALM_OFFSET)
+			var kick := Vector3(sign_x * (0.16 + 0.37 * spread), 0.03 + 0.47 * tuck, 0.1 + 0.12 * tuck)
+			var tread := Vector3(sign_x * 0.23, 0.22 + 0.15 * cos(t), 0.24 * sin(t))
+			place(skeleton, "Foot" + side, tread.lerp(kick, player.character.swim_effort), afloat)
+	else:
+		pose_shuffle(skeleton)
+		pose_attack(skeleton)
 
 
 ## Quick sidesteps with the hands up. Each foot stays planted while the body moves over it, then lifts and catches up.

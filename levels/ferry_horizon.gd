@@ -3,8 +3,10 @@ extends Node3D
 
 const SEA_LEVEL := -0.65
 const HAZE := Color("abe5ef")
+@export var underwater: Environment
 var _rng := RandomNumberGenerator.new()
 var _surface := SurfaceTool.new()
+var waves := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -32,7 +34,6 @@ func _ready() -> void:
 
 	var ocean := PlaneMesh.new()
 	ocean.size = Vector2(5000, 5000)
-	var waves := ShaderMaterial.new()
 	waves.shader = preload("res://levels/lagoon.gdshader")
 	ocean.material = waves
 	_show_mesh(ocean, "Lagoon").position.y = SEA_LEVEL
@@ -48,6 +49,45 @@ func _ready() -> void:
 	for i: int in 9:
 		_archipelago((i + 0.63) * TAU / 9, _rng.randf_range(475, 740), _rng.randf_range(34, 110))
 	_finish_layer("Archipelago", false)
+	if not underwater:
+		return
+	var bed := PlaneMesh.new()
+	bed.size = Vector2(180, 180)
+	var sand := ShaderMaterial.new()
+	sand.shader = preload("res://levels/seabed.gdshader")
+	bed.material = sand
+	_show_mesh(bed, "Seabed").position = Vector3(191, -6.8, -3)
+	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 390:
+		var rock := Vector3(_rng.randf_range(138, 244), -6.82, _rng.randf_range(-56, 50))
+		var size := _rng.randf_range(0.35, 1.2)
+		_puff(rock, Vector3(1.5, 0.74, 1.1)*size, Color("143459"), Color("3faaa0"), 7)
+		var tip: Color = [Color("ff6474"), Color("ffac49"), Color("98e06c"), Color("bc81fa")][i%4]
+		for j: int in 7:
+			var branch := Vector3.RIGHT.rotated(Vector3.UP, j*2.4)*size*0.54
+			var root := rock + branch + Vector3.UP*size*0.55
+			var crown := root + branch*0.6 + Vector3.UP*_rng.randf_range(0.19, 0.78)
+			for k: int in 5:
+				var a := Vector3.RIGHT.rotated(Vector3.UP, TAU*k/5)
+				var b := Vector3.RIGHT.rotated(Vector3.UP, TAU*(k+1)/5)
+				_strip(root, 0.06, crown, 0.12, a, b, Color("224168"), tip)
+				_strip(crown, 0.12, crown + Vector3.UP*0.04, 0.0, a, b, tip, tip.darkened(0.65))
+	_finish_layer("Coral", false)
+	$Coral.hide()
+	$Seabed.hide()
+
+
+func dive_view(player: Player) -> void:
+	var depth := player.submerged
+	waves.set_shader_parameter("immersion", smoothstep(0.05, 0.8, depth))
+	$Coral.visible = depth > 0.0
+	$Seabed.visible = depth > 0.0
+	var camera: Camera3D = player.camera_arm.camera
+	var below := depth > 0.0 and camera.global_position.y < SEA_LEVEL
+	$Clouds.visible = not below
+	camera.environment = underwater if below else null
+	$Bubbles.emitting = depth > 0.55 and player.visible
+	$Bubbles.global_position = player.global_position + Vector3.UP * 1.15 + player.facing * 0.54
 
 
 func _show_mesh(mesh: Mesh, label: String) -> MeshInstance3D:

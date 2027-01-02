@@ -88,7 +88,8 @@ func _physics_process(delta: float) -> void:
 
 func turn(degrees: Vector2) -> void:
 	rotation_degrees.y = wrapf(rotation_degrees.y - degrees.x, -180.0, 180.0)
-	rotation_degrees.x = clampf(rotation_degrees.x - degrees.y, min_pitch, max_pitch)
+	var ceiling := minf(max_pitch, 4.0) if player.swimming else max_pitch
+	rotation_degrees.x = clampf(rotation_degrees.x - degrees.y, min_pitch, ceiling)
 
 
 func shake() -> void:

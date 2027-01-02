@@ -22,7 +22,3 @@ mesh = SubResource("Mesh_side")
 [node name="Right" type="MeshInstance3D" parent="Visual"]
 transform = Transform3D(0.8192, 0.5736, 0, -0.5736, 0.8192, 0, 0, 0, 1, 0.24, 0, 0)
 mesh = SubResource("Mesh_side")
-
-[node name="Hint" parent="HUD"]
-text = "You can glide!
-Jump, then press jump again in the air and hold it"
