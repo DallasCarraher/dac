@@ -5,7 +5,7 @@ facts in it are from December 2026, so update them if the game has changed since
 
 ---
 
-Help me work out the story for dac, my first game: a small 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot. Read CLAUDE.md and README.md for the scope, and look at concept_art/player/b1_final_copper_gradient_hair.png, which is the hero's final design.
+Help me work out the story for dac, my first game: a small 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot. Read AGENTS.md and README.md for the scope, and look at concept_art/player/b1_final_copper_gradient_hair.png, which is the hero's final design.
 
 This is a conversation, and the story should be mine. Start by asking me about tone, what the hero wants, and what I love about the stories in Rayman 2 and Jak and Daxter, two or three questions at a time. Then offer three clearly different premises, each a short paragraph, and develop the one I pick.
 
