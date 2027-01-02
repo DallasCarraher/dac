@@ -1,0 +1,32 @@
+name: Playthrough
+
+# Plays every level that has a BotRoute and fails if one can't be finished with every Whorl.
+on: push
+
+jobs:
+  playthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Fetch LFS files below instead, without the folders Godot ignores.
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # wip/, concept_art/ and the ranger source are most of the LFS data, and the game never loads them.
+      - name: Choose LFS files
+        id: lfs
+        run: |
+          git config lfs.fetchexclude "wip/**,concept_art/**,player/ranger_source/**"
+          echo "hash=$(git lfs ls-files --long --exclude "wip/**,concept_art/**,player/ranger_source/**" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs/objects
+          key: lfs-${{ steps.lfs.outputs.hash }}
+          restore-keys: lfs-
+
+      # Installs Godot and pulls the LFS files chosen above.
+      - run: .agents/setup
+
+      - run: .agents/playthrough

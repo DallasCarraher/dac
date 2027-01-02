@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://hazard/hazard.tscn" id="hazard"]
 [ext_resource type="PackedScene" path="res://swing_ring/swing_ring.tscn" id="swing_ring"]
 [ext_resource type="PackedScene" path="res://moving_platform/moving_platform.tscn" id="moving_platform"]
+[ext_resource type="Script" path="res://bot/bot_route.gd" id="bot_route"]
+[ext_resource type="Script" path="res://bot/route_point.gd" id="route_point"]
 
 [sub_resource type="StandardMaterial3D" id="Material_dark"]
 albedo_color = Color(0.4, 0.4, 0.4, 1)
@@ -204,3 +206,118 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 13.3, -38)
 
 [node name="Goal" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8, -67)
+
+[node name="BotRoute" type="Node3D" parent="."]
+script = ExtResource("bot_route")
+abilities = PackedStringArray("swing")
+
+[node name="FirstWhorl" type="Marker3D" parent="BotRoute"]
+position = Vector3(0, 0, -3)
+script = ExtResource("route_point")
+
+[node name="OverFirstGap" type="Marker3D" parent="BotRoute"]
+position = Vector3(0, 1.6, -7.2)
+script = ExtResource("route_point")
+
+[node name="FirstLedge" type="Marker3D" parent="BotRoute"]
+position = Vector3(0, 1, -10.75)
+script = ExtResource("route_point")
+
+[node name="Pillar" type="Marker3D" parent="BotRoute"]
+position = Vector3(7, 2, -10.75)
+script = ExtResource("route_point")
+
+[node name="EnemyLedge" type="Marker3D" parent="BotRoute"]
+position = Vector3(12, 3, -10.75)
+script = ExtResource("route_point")
+
+[node name="OverTurnGap" type="Marker3D" parent="BotRoute"]
+position = Vector3(14.5, 4.2, -14.2)
+script = ExtResource("route_point")
+
+[node name="RightTurn" type="Marker3D" parent="BotRoute"]
+position = Vector3(12, 4, -18.25)
+script = ExtResource("route_point")
+
+[node name="HazardLedgeEast" type="Marker3D" parent="BotRoute"]
+position = Vector3(6.5, 5, -18.25)
+script = ExtResource("route_point")
+
+[node name="OverHazard1" type="Marker3D" parent="BotRoute"]
+position = Vector3(4, 6.6, -18.25)
+script = ExtResource("route_point")
+
+[node name="BetweenHazards" type="Marker3D" parent="BotRoute"]
+position = Vector3(1.5, 5, -18.25)
+script = ExtResource("route_point")
+
+[node name="OverHazard2" type="Marker3D" parent="BotRoute"]
+position = Vector3(-1, 6.6, -18.25)
+script = ExtResource("route_point")
+
+[node name="Checkpoint" type="Marker3D" parent="BotRoute"]
+position = Vector3(-4.5, 5, -18.25)
+script = ExtResource("route_point")
+
+[node name="Stone1" type="Marker3D" parent="BotRoute"]
+position = Vector3(-4.5, 6.2, -25)
+script = ExtResource("route_point")
+
+[node name="OnMovingPlatform" type="Marker3D" parent="BotRoute" node_paths=PackedStringArray("follow")]
+position = Vector3(-1, 6.85, -25)
+script = ExtResource("route_point")
+follow = NodePath("../../Platforms/MovingPlatform")
+wait_within = 4
+
+[node name="Stone2" type="Marker3D" parent="BotRoute"]
+position = Vector3(5.5, 8.6, -25)
+script = ExtResource("route_point")
+wait_within = 4.2
+
+[node name="Summit" type="Marker3D" parent="BotRoute"]
+position = Vector3(5.5, 9.6, -31)
+script = ExtResource("route_point")
+
+[node name="BonusRunUp" type="Marker3D" parent="BotRoute"]
+position = Vector3(10.5, 9.6, -35)
+script = ExtResource("route_point")
+
+[node name="BonusPeakSouth" type="Marker3D" parent="BotRoute"]
+position = Vector3(-1.5, 13.1, -47.3)
+script = ExtResource("route_point")
+jumps = 3
+
+[node name="BonusPeakNorth" type="Marker3D" parent="BotRoute"]
+position = Vector3(-1.5, 13.1, -43.7)
+script = ExtResource("route_point")
+
+[node name="GlidePickup" type="Marker3D" parent="BotRoute"]
+position = Vector3(6, 9.6, -49.5)
+script = ExtResource("route_point")
+
+[node name="SummitEast" type="Marker3D" parent="BotRoute"]
+position = Vector3(9, 9.6, -38)
+script = ExtResource("route_point")
+
+[node name="SwingPeakWest" type="Marker3D" parent="BotRoute"]
+position = Vector3(29.8, 12.5, -38)
+script = ExtResource("route_point")
+move = 2
+
+[node name="SwingPeakEast" type="Marker3D" parent="BotRoute"]
+position = Vector3(32.5, 12.5, -38)
+script = ExtResource("route_point")
+
+[node name="BackToSummit" type="Marker3D" parent="BotRoute"]
+position = Vector3(9, 9.6, -38)
+script = ExtResource("route_point")
+move = 1
+
+[node name="SummitSouth" type="Marker3D" parent="BotRoute"]
+position = Vector3(6, 9.6, -51)
+script = ExtResource("route_point")
+
+[node name="Goal" type="Marker3D" parent="BotRoute"]
+position = Vector3(6, 8, -67)
+script = ExtResource("route_point")
+move = 1
