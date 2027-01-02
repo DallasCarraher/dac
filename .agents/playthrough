@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Plays levels with the playthrough bot and fails if one can't be finished with every Whorl:
+#   .agents/playthrough [levels/level_1.tscn ...]       every level with a BotRoute when none are named
+#   .agents/playthrough --record <name> [levels ...]    also writes .amp/in/artifacts/<name>.mp4
+# The bot plays in its own save file, so the player's saves are never touched.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+record=""
+if [[ "${1:-}" == "--record" ]]; then
+  record="$2"
+  shift 2
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+# Keeps the rest of user://, such as settings, out of the way on Linux. macOS ignores it.
+export XDG_DATA_HOME="$tmp/data"
+log="$tmp/run.log"
+
+# Registers new class_name scripts, such as a level's route points, and imports new assets.
+godot --headless --path . --import >"$tmp/import.log" 2>&1 || { cat "$tmp/import.log" >&2; exit 1; }
+
+# --fixed-fps steps the game 1/60 s per frame, so headless runs go faster than real time and
+# every run plays out the same.
+if [[ -n "$record" ]]; then
+  mkdir -p .amp/in/artifacts
+  run=(xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --write-movie "$tmp/run.avi" --fixed-fps 60)
+else
+  run=(godot --headless --path . --fixed-fps 60)
+fi
+status=0
+timeout 900 "${run[@]}" --audio-driver Dummy --script res://bot/run.gd -- "$@" >"$log" 2>&1 || status=$?
+# Only the bot's report; the rest of Godot's output stays in the log.
+grep -E '^(  [A-Z]|    [a-z]|[a-z_0-9]+: (PASS|FAIL|skipped)|[0-9]+ of )' "$log" || true
+if grep -q 'SCRIPT ERROR' "$log"; then
+  echo "The bot hit a script error:" >&2
+  grep -A4 'SCRIPT ERROR' "$log" >&2
+  status=1
+fi
+if [[ -n "$record" && -f "$tmp/run.avi" ]]; then
+  ffmpeg -loglevel error -y -i "$tmp/run.avi" -an -c:v libx264 -crf 22 -pix_fmt yuv420p \
+    -movflags +faststart ".amp/in/artifacts/$record.mp4"
+  echo ".amp/in/artifacts/$record.mp4"
+fi
+exit "$status"
