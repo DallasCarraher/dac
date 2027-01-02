@@ -9,6 +9,23 @@ A 3D platformer inspired by Rayman 2 and Jak and Daxter, built in Godot 4.
 3. Clone this repo, then open `project.godot` from the Godot project manager.
 4. Press Play (F5, or Cmd+B on a Mac). The game starts at the title screen.
 
+## TestFlight from a Mac
+
+Use `uv`, Xcode in `/Applications`, Godot 4.8 stable (on PATH, in `~/Applications`, or set
+`GODOT` to its executable), and the matching iOS export template. Run `.agents/testflight --setup`
+in Terminal once. Review Apple's license and enter the path to your App Store Connect team
+API key (`AuthKey_XXXXXXXXXX.p8`, with provisioning access) and its issuer ID. The command
+copies the key to `~/.appstoreconnect/private_keys` and saves the IDs in `~/.appstoreconnect/dac.json`.
+Keep the original outside Git. Alternatively set `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_ID`.
+
+Run `.agents/testflight` for an unsigned archive check, or `.agents/testflight --preflight`
+to check Apple access. Neither uploads. To release the current working tree, including
+uncommitted game assets, run `.agents/testflight --upload --notes "Try the new beach route."`
+with the actual test instructions. Update from `origin/main` first if the command reports a stale checkout.
+Xcode signs at export. The command waits for processing, sets What to Test and verifies Dac Internal access.
+If interrupted after upload starts, check App Store Connect and use `--resume NUMBER --notes "…"`
+for an existing build instead of uploading again. This does not submit to App Review.
+
 ## Rebuild the island hero
 
 Run `uv run --python 3.11 --with bpy==4.5.3 python player/ranger_source/build_island_hero.py`

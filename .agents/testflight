@@ -1,0 +1,224 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["PyJWT[crypto]>=2.10,<3"]
+# ///
+"""Build Dac locally. Only --upload submits a new binary to Apple."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+import jwt
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = '6854879584'
+TEAM = 'A667TXLG2C'
+GROUP = '00e3540d-9022-442c-bad4-6168d33c9873'
+BUNDLE = 'com.dallascarraher.dac'
+CONFIG = Path.home() / '.appstoreconnect/dac.json'
+settings = json.loads(CONFIG.read_text()) if CONFIG.exists() else {}
+KEY_ID = os.getenv('ASC_KEY_ID', settings.get('key_id'))
+KEY = Path(os.getenv('ASC_KEY_PATH', f'~/.appstoreconnect/private_keys/AuthKey_{KEY_ID}.p8')).expanduser()
+ISSUER = os.getenv('ASC_ISSUER_ID', settings.get('issuer'))
+
+
+def api(path, method='GET', data=None, **query):
+    now = int(time.time())
+    token = jwt.encode({'iss': ISSUER, 'iat': now, 'exp': now + 600, 'aud': 'appstoreconnect-v1'},
+                       KEY.read_bytes(), algorithm='ES256', headers={'kid': KEY_ID})
+    url = 'https://api.appstoreconnect.apple.com/v1/' + path
+    if query:
+        url += '?' + urlencode(query)
+    body = None if data is None else json.dumps({'data': data}).encode()
+    request = Request(url, body, {'Authorization': 'Bearer ' + token,
+                                  'Content-Type': 'application/json'}, method=method)
+    try:
+        with urlopen(request, timeout=60) as response:
+            return json.loads(response.read() or b'{}').get('data')
+    except HTTPError as error:
+        raise SystemExit(f'Apple {method} {path}: {error.code} {error.read().decode()}') from None
+
+
+def next_number():
+    builds = api('builds', **{'filter[app]': APP, 'limit': 200, 'sort': '-uploadedDate'})
+    uploads = api(f'apps/{APP}/buildUploads', **{'filter[platform]': 'IOS', 'limit': 200,
+                                                'sort': '-uploadedDate'})
+    numbers = [int(b['attributes']['version']) for b in builds]
+    numbers.extend(int(u['attributes']['cfBundleVersion']) for u in uploads)
+    return max(numbers, default=0) + 1
+
+
+def distribute(number, notes):
+    # A timed-out upload may already be at Apple. Never upload it again here.
+    deadline = time.monotonic() + 3600
+    while time.monotonic() < deadline:
+        builds = api('builds', **{'filter[app]': APP, 'filter[version]': str(number),
+                                  'filter[preReleaseVersion.platform]': 'IOS'})
+        if len(builds) > 1:
+            sys.exit('Ambiguous build number. Check App Store Connect.')
+        if builds:
+            build = builds[0]
+            state = build['attributes']['processingState']
+            if state == 'VALID':
+                break
+            if state != 'PROCESSING':
+                sys.exit(f'Apple reported {state} for build {number}.')
+        print(f'Waiting for Apple to process build {number}…', flush=True)
+        time.sleep(90)
+    else:
+        sys.exit('Processing timed out. Check Apple before resuming.')
+
+    path = 'builds/' + build['id']
+    if build['attributes'].get('usesNonExemptEncryption') is not False:
+        sys.exit('Review encryption compliance in App Store Connect before distributing.')
+    locales = api(path + '/betaBuildLocalizations')
+    english = next((item for item in locales if item['attributes']['locale'] == 'en-US'), None)
+    kind = 'betaBuildLocalizations'
+    if english:
+        api(kind + '/' + english['id'], 'PATCH', {'type': kind, 'id': english['id'],
+                                                 'attributes': {'whatsNew': notes}})
+    else:
+        api(kind, 'POST', {'type': kind, 'attributes': {'locale': 'en-US', 'whatsNew': notes},
+                           'relationships': {'build': {'data': {'type': 'builds', 'id': build['id']}}}})
+    filters = {'filter[app]': APP, 'filter[id]': build['id'], 'filter[betaGroups]': GROUP}
+    if not api('builds', **filters):
+        api(path + '/relationships/betaGroups', 'POST', [{'type': 'betaGroups', 'id': GROUP}])
+    for _ in range(20):
+        state = api(path + '/buildBetaDetail')['attributes']['internalBuildState']
+        if state == 'IN_BETA_TESTING' and api('builds', **filters):
+            print(f'Dac Internal build {number}: https://testflight.apple.com/v1/app/{APP}')
+            return
+        time.sleep(15)
+    sys.exit(f'Internal testing not confirmed: {state}. Check App Store Connect.')
+
+
+def export_game(folder):
+    godot = os.getenv('GODOT') or shutil.which('godot') or Path.home() / 'Applications/Godot.app/Contents/MacOS/Godot'
+    if not subprocess.check_output([godot, '--version'], text=True).startswith('4.8.stable'):
+        sys.exit('Use Godot 4.8 stable (set GODOT to its executable).')
+    # Import only project files. Never package old exports, runner data or ignored local secrets.
+    game = folder / 'game'
+    files = subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z', '--', '.',
+                                     ':!concept_art', ':!wip', ':!.*', ':!player/ranger_source'])
+    subprocess.run(['rsync', '-a', '--from0', '--files-from=-', './', game], input=files, check=True)
+    for args in [['--import'], ['--export-release', 'iOS', folder / 'dac.ipa']]:
+        result = subprocess.run([godot, '--headless', '--path', game, *args], text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if result.returncode or 'ERROR:' in result.stdout:
+            sys.exit(result.stdout)
+    if not (folder / 'dac.xcodeproj/project.pbxproj').is_file() or not (folder / 'dac.pck').stat().st_size:
+        sys.exit('Godot did not export the project and game pack.')
+    print('Godot iOS project exported.', flush=True)
+
+
+def archive(folder, number):
+    target = folder / 'dac.xcarchive'
+    subprocess.run(['xcodebuild', 'archive', '-project', folder / 'dac.xcodeproj', '-scheme', 'dac',
+                    '-configuration', 'Release', '-destination', 'generic/platform=iOS', '-archivePath', target,
+                    'CODE_SIGNING_ALLOWED=NO', f'CURRENT_PROJECT_VERSION={number}'], check=True)
+    app = target / 'Products/Applications/dac.app'
+    info = plistlib.loads((app / 'Info.plist').read_bytes())
+    if (info['CFBundleIdentifier'] != BUNDLE or info['CFBundleVersion'] != str(number)
+            or info.get('ITSAppUsesNonExemptEncryption') is not False):
+        sys.exit('Unexpected archive identity, build number or encryption declaration.')
+    with (app / 'dac.pck').open('rb') as packed, (folder / 'dac.pck').open('rb') as source:
+        if hashlib.file_digest(packed, 'sha256').digest() != hashlib.file_digest(source, 'sha256').digest():
+            sys.exit('Archived game pack differs from the export.')
+    return target
+
+
+def main():
+    global KEY, KEY_ID, ISSUER
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--setup', action='store_true', help='Interactive Mac setup and read-only Apple preflight')
+    mode.add_argument('--preflight', action='store_true', help='Check Apple access without changing anything')
+    mode.add_argument('--upload', action='store_true', help='Sign, upload once and distribute to Dac Internal')
+    mode.add_argument('--resume', type=int, metavar='BUILD', help='Finish distribution without uploading')
+    parser.add_argument('--notes', help='What to Test for the internal testers')
+    args = parser.parse_args()
+    release = args.upload or args.resume is not None
+    if release and (not (args.notes or '').strip() or len(args.notes) > 4000):
+        parser.error('Provide --notes with 1 to 4000 characters.')
+    os.chdir(ROOT)
+    if args.setup:
+        xcode = '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild'
+        subprocess.run(['sudo', xcode, '-license'], check=True)
+        subprocess.run(['sudo', xcode, '-runFirstLaunch'], check=True)
+        source = Path(input('Path to your AuthKey_XXXXXXXXXX.p8 file: ').strip().strip("'\"").replace('\\ ', ' ')).expanduser().resolve()
+        if not source.is_file() or not source.match('AuthKey_??????????.p8') or source.is_relative_to(ROOT):
+            sys.exit('Choose the original Apple team key file outside this repository.')
+        key_id = source.stem.removeprefix('AuthKey_')
+        issuer = input('Issuer ID from App Store Connect > Users and Access > Integrations: ').strip()
+        destination = CONFIG.parent / 'private_keys' / source.name
+        destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if not destination.exists():
+            with destination.open('xb') as output:
+                os.fchmod(output.fileno(), 0o600)
+                output.write(source.read_bytes())
+        elif destination.read_bytes() != source.read_bytes():
+            sys.exit('A different key already exists at that path.')
+        KEY, KEY_ID, ISSUER = destination, key_id, issuer
+    if release or args.preflight or args.setup:
+        if not KEY_ID or not ISSUER or not KEY.is_file() or KEY.resolve().is_relative_to(ROOT):
+            sys.exit('Configure the team key and issuer outside the checkout (see README).')
+        group = api('betaGroups/' + GROUP)['attributes']
+        if not group['isInternalGroup'] or group['name'] != 'Dac Internal':
+            sys.exit('Unexpected TestFlight group.')
+        if args.preflight or args.setup:
+            print(f'Dac Internal accessible. Next available build: {next_number()}')
+        if args.setup:
+            CONFIG.write_text(json.dumps({'key_id': KEY_ID, 'issuer': ISSUER}))
+        if args.preflight:
+            return
+    if args.resume is not None:
+        distribute(args.resume, args.notes)
+        return
+    if args.upload:
+        subprocess.run(['git', 'fetch', 'origin', 'main'], check=True)
+        if subprocess.call(['git', 'merge-base', '--is-ancestor', 'FETCH_HEAD', 'HEAD']):
+            sys.exit('This checkout lacks changes from origin/main. Update before uploading.')
+    with tempfile.TemporaryDirectory(prefix='dac-ios-') as tmp:
+        folder = Path(tmp)
+        export_game(folder)
+        os.environ.setdefault('DEVELOPER_DIR', '/Applications/Xcode.app/Contents/Developer')
+        subprocess.run(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'], check=True)
+        number = next_number() if args.upload else 1
+        target = archive(folder, number)
+        if not args.upload:
+            print('Verified unsigned archive. Nothing uploaded.')
+            return
+        options = folder / 'ExportOptions.plist'
+        options.write_bytes(plistlib.dumps({'method': 'app-store-connect', 'destination': 'upload',
+                                            'signingStyle': 'automatic', 'teamID': TEAM,
+                                            'manageAppVersionAndBuildNumber': False}))
+        print(f'Uploading build {number}. If interrupted, check Apple and use --resume {number} with --notes.', flush=True)
+        subprocess.run(['xcodebuild', '-exportArchive', '-archivePath', target, '-exportPath', folder / 'upload',
+                        '-exportOptionsPlist', options, '-allowProvisioningUpdates', '-authenticationKeyPath', KEY,
+                        '-authenticationKeyID', KEY_ID, '-authenticationKeyIssuerID', ISSUER], check=True)
+    distribute(number, args.notes)
+
+
+if __name__ == '__main__':
+    with Path(__file__).open() as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit('Another local TestFlight run is active.')
+        try:
+            main()
+        except (OSError, subprocess.CalledProcessError) as error:
+            sys.exit(str(error))
