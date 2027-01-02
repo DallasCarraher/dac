@@ -34,13 +34,19 @@ Each one, marked as existing or new.
 
 ## New things to build
 
-Every mechanic, model, animation, sound and line of dialogue this level needs that the game does not have. This list is the level's cost.
+Every mechanic, model, animation, sound and line of dialogue this level needs that the game does not have. This list is the level's cost. The art stage keeps it current.
+
+## Changes outside this level
+
+Player code, village changes and bot features this level depends on and other levels share. Each goes to `main` in its own pull request.
 
 ## Out of scope
 
 What this level deliberately leaves out.
 
 ## Open questions for Dallas
+
+Include each proposal you made above where the canon was silent, marked as yours.
 
 ## Gate log
 
